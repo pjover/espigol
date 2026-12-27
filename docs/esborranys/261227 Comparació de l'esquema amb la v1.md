@@ -5,19 +5,25 @@ Compara l'esquema fet a mà de la versió 2 amb el que ja fa la versió 1, per s
 **En tres frases:**
 - L'esquema cobreix bé els socis, les previsions i els documents per al Consorci, i hi afegeix coses que la v1 no té: finques, pressupostos, fotos, deute per soci i reclamació de pagaments.
 - Hi falten sobretot **regles de càlcul**: com es reparteix el pressupost, com baixa l'ajut concedit fins a cada previsió i com es calcula el que es torna a cada soci.
-- En quatre punts l'esquema i la v1 **no diuen el mateix**: els estats de l'any, l'IVA, l'ajut per grups i el màxim per soci. S'han de decidir abans de programar (preguntes 1 a 4).
+- En quatre punts l'esquema i la v1 **no deien el mateix**: els estats de l'any, l'IVA, l'ajut per grups i el màxim per soci. En Pere ja els ha decidit (vegeu «Decisions»).
 
 ## Paraules
 
 | Paraula | Què vol dir |
 |---|---|
-| Previsió | Una despesa que es vol fer durant l'any. El codi és `CP`, l'any i un número: `CP26042` |
+| Previsió | Una despesa que es vol fer durant l'any |
+| CP | Codi de Previsió. `CP`, l'any i un número: `CP27001` |
 | Àmbit | De qui és la despesa: de tota la cooperativa (comuna), d'una secció o d'un soci |
 | Taxonomia | La classificació de les despeses: tipus i subtipus, diferents cada any |
 | Taula de repartiment | Quin tant per cent paga cada soci d'una despesa compartida. Sempre suma 100 |
 | Consorci | Qui dona l'ajut |
+| CR | El Consell Rector de la cooperativa |
+| Fons de maniobra | Reserva per a imprevists. Redueix el que queda per als socis |
+| BOIB | El butlletí on es publica cada any la convocatòria, amb les normes de l'ajut |
 
 ## L'esquema, passat a text
+
+Tal com es va dibuixar. Els canvis posteriors són a «Decisions».
 
 ### Mòduls independents
 Usuaris i login · Préstecs · Ajuts · Control agronòmic
@@ -67,6 +73,93 @@ Usuaris i login · Préstecs · Ajuts · Control agronòmic
 | `EDICIO_PREVISIO_SOCIS` | Els socis poden afegir factures i fotos, confirmar o cancel·lar la previsió, modificar les dades addicionals i canviar l'import si no supera el màxim per soci o «aquest import ja s'ha destinat a una altra previsió» |
 | `AJUT_PRESENTAT` | Les previsions ja no es poden modificar |
 
+## Decisions
+
+Preses per en Pere el 27 de desembre de 2026. Manen per damunt de l'esquema i de la v1.
+
+### Mòduls
+Usuaris · Previsions · Finançament (abans «Préstecs») · Ajuts · Control agronòmic. D'aquest darrer només en queda el nom: per ara no s'hi fa res.
+
+### Interruptors, i no estats
+L'any no té estats: tot es governa amb interruptors, i el programa ha de prohibir les combinacions absurdes. `AJUT_PRESENTAT` passa a dir-se `AJUT_SOLICITAT`, i n'hi ha quatre de nous: `AJUT_PRE_CONCEDIT`, `AJUT_JUSTIFICAT`, `AJUT_CONCEDIT` i `AJUT_TORNAT`.
+
+Regles proposades, **encara per confirmar**:
+
+1. Els cinc `AJUT_…` s'encenen en ordre. Per encendre'n un, l'anterior ha d'estar encès. Per apagar-ne un, els posteriors han d'estar apagats.
+2. Amb `AJUT_SOLICITAT` encès, `PREVISIONS_CR`, `ALTA_PREVISIONS_SOCIS` i `EDICIO_PREVISIO_SOCIS` han d'estar apagats.
+3. Factures i fotos es poden afegir fins que s'encén `AJUT_JUSTIFICAT`, sigui quin sigui el valor dels altres. Les fotos hi entren perquè el BOIB en demana de totes les despeses per justificar l'ajut.
+
+### Repartiment
+- **Totes les previsions tenen taula de repartiment.** Si és d'un sol soci, ell hi té el 100 % i els altres el 0 %. Si és de dos, pot ser el 50 % cada un.
+- **Ja no hi ha repartiment just.** Cada soci té un import màxim conegut des del principi:
+
+  > màxim per soci = (límit de l'any − previsions comunes i de secció − fons de maniobra) ÷ socis productors a principis d'any
+
+- **El que un soci no demana va al fons de maniobra.** El CR decideix què se'n fa.
+- **Segona volta.** Si el CR ho vol, torna a encendre `ALTA_PREVISIONS_SOCIS` i els socis proposen despeses noves a compte del fons. El CR les mira i n'autoritza l'import sencer, una part o res.
+
+Exemple amb xifres inventades:
+
+| Pas | Import |
+|---|---|
+| Límit de l'any per a inversions | 50.000 € |
+| Previsions comunes i de secció | −20.000 € |
+| Fons de maniobra inicial | −2.000 € |
+| Queda per als socis | 28.000 € |
+| Màxim per soci, si són 7 | 4.000 € |
+| Els socis en proposen, en total | 19.000 € |
+| El que sobra va al fons | 9.000 € |
+| **Fons per a la segona volta** | **11.000 €** |
+
+**Com ho podríem fer** (proposta, encara per parlar): el fons és un compte amb entrades i sortides. Hi entra la reserva inicial, el que sobra a la primera volta i el que s'allibera quan una previsió baixa o es cancel·la. En surt el que autoritza el CR. Un soci pot pujar una previsió lliurement fins al seu màxim durant la primera volta; després, qualsevol augment surt del fons i necessita el sí del CR. Això substitueix la frase de l'esquema «aquest import ja s'ha destinat a una altra previsió».
+
+### Doblers i ajut
+- **IVA:** a partir de les ajudes del 2026, l'IVA no es torna als socis. Per al 2025 val la regla de la v1.
+- **Ajut per grups:** el Consorci concedeix per grups. S'escriu l'import del grup i el programa calcula el de cada previsió.
+- **Import concedit:** el que el Consorci ha concedit i pagat a la cooperativa.
+- **Import tornat:** el que la cooperativa torna al soci.
+- **Saldo inicial:** pot ser a favor del soci o en contra.
+
+### Persones
+- **Login:** només els socis productors.
+- **Factures dels socis:** algú ha de revisar que estiguin ben introduïdes. Al principi ho farà en Pere. Més endavant el podria ajudar un agent.
+
+## Què demana el BOIB
+
+Comprovat a la convocatòria del 2026 (BOIB núm. 126, de 6 d'octubre de 2026). Pot canviar cada any, i per això tot ha de ser configurable per anys.
+
+### Dades obligatòries segons el subtipus
+
+| Subtipus | Què s'hi ha d'adjuntar |
+|---|---|
+| **b.2**, elements etnològics o hidràulics (marges, fonts, aljubs, tancaments…) | Títol de propietat **o** contracte de lloguer, amb l'autorització expressa de la propietat per fer l'obra |
+| **b.2**, només marges, paret seca i tancaments | A més, el pressupost de l'annex V |
+| **a.4 i a.6**, plagues, adobs, aliments d'animals i llavors | Registre d'explotacions agràries i quadern de camp, si escau |
+| **a.6**, si es reparteix material entre socis | En justificar, l'annex VIII, signat pels socis |
+
+El contracte de lloguer només es demana per al b.2. El b.2 inclou més coses que els marges: una font o un aljub també en necessiten.
+
+**Camps de l'annex V:** número i data del pressupost, lloc i tipus d'actuació, IVA i total. Per calcular-lo:
+
+| Feina | Mesura | Preu de referència, sense IVA |
+|---|---|---|
+| Marge | m² | 109,02 € |
+| Paret seca | m² | 96,90 € |
+| Tancament de finques | metre lineal | 11,90 € (màxim) |
+| Sense accés amb vehicle | | +20 %, amb declaració responsable de no tenir dret de pas |
+| Alçada mitjana de més de 2,5 m | | +20 %, només a la part que els passa |
+
+Per això, a la previsió hi hem de guardar les mesures, i no només l'import. Les obres del b.2 no poden començar abans de la visita dels tècnics del Consorci.
+
+### Altres regles que afecten el disseny
+
+- **Tres pressuposts.** La llei els exigeix a partir de 40.000 € en obres i de 15.000 € en subministraments o serveis. La cooperativa pot posar un límit més baix.
+- **Canvis després de la sol·licitud.** Qualsevol modificació del projecte necessita l'autorització prèvia del Consorci. La sol·licitud es presenta en quinze dies hàbils des de la publicació.
+- **El fons sense destinar no es pot demanar.** El pressupost ha de detallar totes les despeses. El que quedi al fons quan se sol·licita l'ajut és ajut que no es demana.
+- **Crèdit extraordinari.** El 2026 hi ha una segona bossa: paga el 20,36 % de les despeses a.4, a.6 (sense ormejos) i a.7 que passen del límit corrent. S'ha de demanar en un pressupost a part, i una factura només pot anar a una de les dues bosses. Ni l'esquema ni la v1 ho preveuen.
+- **Relació certificada de socis (A4).** Per cada soci: nom, llinatges, NIF, polígons i parcel·les, i quin tant per cent és dins la Serra de Tramuntana. Aquest percentatge no surt a l'esquema de les finques.
+- **Dates del 2026.** Les despeses han de ser d'entre l'1 de gener i el 31 de desembre, i la justificació es pot presentar fins al 29 de gener de 2027.
+
 ## Llista 1. Què coincideix
 
 | Tema | Què tenen en comú | Què canvia a l'esquema |
@@ -74,15 +167,15 @@ Usuaris i login · Préstecs · Ajuts · Control agronòmic
 | Socis | Els tres tipus, dades personals i data d'alta | Hi afegeix l'aportació. El RIA passa del soci a la finca |
 | Seccions | Oliva, ramaderia… | A la v1 són dades: se'n pot afegir una sense tocar el programa |
 | Rols | Qui pot fer previsions comunes i de secció | A la v1 cal ser del Consell Rector i tenir-ne una autorització. A l'esquema són rols |
-| Login | Cada soci entra amb el seu usuari | A la v1 hi poden entrar tots els socis; a l'esquema, els productors |
+| Login | Cada soci entra amb el seu usuari | A la v1 hi poden entrar tots els socis; a la v2, només els productors |
 | Any nou | Copia la taxonomia de l'any anterior | Hi afegeix els saldos inicials dels deutes |
 | Taxonomia | Tipus i subtipus per any, i despesa interna sense ajut | Cap diferència important |
 | Previsions | Codi, nom, descripció, àmbit, data prevista, subtipus | Hi afegeix l'IVA: la v1 només en guarda la base |
 | Confirmar o cancel·lar | La v1 activa o desactiva una previsió sense esborrar-la | A la v1 ho fa l'administrador; a l'esquema, el soci |
-| Taules de repartiment | Per any, amb un tant per cent per soci | Cap diferència important |
+| Taules de repartiment | Per any, amb un tant per cent per soci | A la v1 només en tenen les comunes i de secció; a la v2, totes |
 | Factures | S'introdueixen contra previsions que ja existeixen | L'esquema no diu quines dades tenen (vegeu la llista 2) |
-| Imports de l'ajut | Sol·licitat, preconcedit («autoritzat» a la v1), justificat («executat») i concedit | La v1 els té per grup de previsions; l'esquema, per previsió i amb data |
-| Doblers dels socis | El que cada soci avança, lligat a previsions | «Préstec» a la v1, «ingrés» a l'esquema |
+| Imports de l'ajut | Sol·licitat, preconcedit («autoritzat» a la v1), justificat («executat») i concedit | L'esquema hi afegeix la data. S'escriuen per grup, com a la v1 |
+| Doblers dels socis | El que cada soci avança, lligat a previsions | «Préstec» a la v1, «finançament» a la v2 |
 | Documents del Consorci | Projecte d'actuació (E) i pressupost (F) | Hi afegeix A, A4 i B |
 | Informe de previsions | Totals, per secció i per soci | Hi afegeix «fins a una data» |
 | Estat dels socis | Balanç de préstecs | «Resum de l'estat», general i per soci |
@@ -91,17 +184,17 @@ Usuaris i login · Préstecs · Ajuts · Control agronòmic
 
 ### Regles de càlcul
 
-Són el cor de la v1, i el que hem de poder demostrar amb Rattle.
+Són el cor de la v1, i el que hem de poder demostrar amb Rattle. Les regles 3, 4 i 5 ja no valen: les substitueix el màxim per soci (vegeu «Decisions»). Es queden aquí perquè la v1 les fa servir i les necessitam per entendre els números antics.
 
 1. **Dos pressuposts separats.** Cada any té un màxim per a despesa corrent i un altre per a inversió. Cada tipus de despesa va a un dels dos, o queda fora d'ajuts.
-2. **Ordre de repartiment.** Dins cada pressupost, primer es paguen senceres les despeses comunes, després les de secció, i el que queda és per als socis.
-3. **Repartiment just entre socis.** Si no n'hi ha prou per a tots, qui demana menys de la mitjana ho rep tot, i la resta es reparteix a parts iguals entre els altres. Exemple: queden 900 € i tres socis demanen 100, 500 i 800. El primer rep 100, i els altres dos, 400 cadascun.
-4. **Prorrata dins cada soci.** Si un soci rep menys del que demanava, la retallada es reparteix entre les seves previsions en proporció.
-5. **Avís si les seccions es passen.** La v1 proposa quant hauria de tocar a cada secció segons quants productors té.
+2. **Ordre de repartiment.** Dins cada pressupost, primer es paguen senceres les despeses comunes, després les de secció, i el que queda és per als socis. A la v2, abans dels socis hi va el fons de maniobra.
+3. **Repartiment just entre socis** *(substituïda)*. Si no n'hi ha prou per a tots, qui demana menys de la mitjana ho rep tot, i la resta es reparteix a parts iguals entre els altres. Exemple: queden 900 € i tres socis demanen 100, 500 i 800. El primer rep 100, i els altres dos, 400 cadascun.
+4. **Prorrata dins cada soci** *(substituïda)*. Si un soci rep menys del que demanava, la retallada es reparteix entre les seves previsions en proporció.
+5. **Avís si les seccions es passen** *(substituïda)*. La v1 proposa quant hauria de tocar a cada secció segons quants productors té.
 6. **Import aprovat.** El resultat d'aquest càlcul queda desat a cada previsió. Si després se'n canvia una, s'ha de tornar a calcular abans de demanar l'ajut.
 7. **Grups d'ajut (concessions).** L'ajut no es demana previsió per previsió: s'ajunten les que tenen el mateix subtipus i el mateix nom.
 8. **De l'ajut del grup a cada previsió.** Compta el més petit entre el concedit i l'executat del grup, i es reparteix segons el que ha gastat cada previsió. Només compten les factures pagades del tot.
-9. **Quant es torna a cada soci.** La seva part de l'ajut segons la taula de repartiment, sense passar mai del que va avançar i es va gastar.
+9. **Quant es torna a cada soci.** La seva part de l'ajut segons la taula de repartiment, sense passar mai del que va avançar i es va gastar. La v1 hi afegeix l'IVA en la mateixa proporció; a partir del 2026, no.
 10. **Doblers no gastats.** Si un soci va avançar més del que han costat les factures, la diferència se li torna sencera. No és ajut ni pèrdua.
 11. **Pèrdua assumida.** El que es va gastar i l'ajut no cobreix se'l queda el soci. La despesa fora d'ajuts s'assumeix sencera.
 12. **Cèntims exactes.** En repartir l'ajut i les devolucions, els cèntims que sobren es donen un a un, i la suma quadra. En canvi, el repartiment just i la prorrata (regles 3 i 4) arrodoneixen cada import per separat, i hi pot ballar algun cèntim. És un bon lloc per aprofitar Rattle.
@@ -111,13 +204,13 @@ Són el cor de la v1, i el que hem de poder demostrar amb Rattle.
 - **Factura:** emissor, NIF, número, data, base, IVA, total, fitxer i notes. El total es guarda a part perquè, amb retenció d'IRPF, no és base més IVA.
 - **Una factura per a moltes previsions**, i una previsió amb moltes factures. Cada enllaç té la seva part de base, IVA i total.
 - **Pagaments:** una factura es pot pagar en diverses vegades.
-- **Devolucions als socis:** cada una amb data, import i previsions. L'esquema té els ingressos, però no les sortides, si no és que «import tornat» vol dir això.
+- **Devolucions als socis:** cada una amb data, import i previsions. L'esquema en té l'import i la data («import tornat»), però no de quin soci és cada devolució.
 - **Data límit** per presentar previsions i **imports màxims** de l'any.
 - **Data d'alta i import aprovat** de cada previsió.
 
 ### Vida de l'any
 
-La v1 té sis estats en ordre: previsions obertes, previsions tancades, ajut presentat, ajut autoritzat, ajut concedit i tancat. L'esquema no té res equivalent als tres darrers. Tampoc no diu fins quan es poden canviar les factures, les taules de repartiment o la taxonomia, ni com es torna enrere si ens equivocam.
+La v1 té sis estats en ordre: previsions obertes, previsions tancades, ajut presentat, ajut autoritzat, ajut concedit i tancat. La v2 els canvia per interruptors. Encara falta dir fins quan es poden canviar les taules de repartiment i la taxonomia. *Proposta:* fins que s'encén `AJUT_SOLICITAT`.
 
 ### Informes
 
@@ -149,36 +242,24 @@ La v1 té sis estats en ordre: previsions obertes, previsions tancades, ajut pre
 | Saldo inicial | El deute passa d'un any a l'altre. A la v1 cada any va a part |
 | Reclamació de pagament | Conjunta o per soci, fins a una data |
 | Màxim per soci | Es controla quan es crea la previsió, i no al final |
-| Marge de maniobra | Una reserva per a imprevists |
+| Fons de maniobra | Una reserva per a imprevists, i una segona volta de propostes |
 | Factures des del web | Les introdueixen els socis; a la v1, només l'administrador |
 | Data de cada import | Quan s'ha sol·licitat, preconcedit, justificat, concedit i tornat |
 | Documents A, A4 i B | Sol·licitud, relació certificada de socis i declaració responsable |
 | Control agronòmic | Un mòdul nou. L'esquema només en diu el nom |
 
-## Preguntes per a en Pere
+## Preguntes que queden
 
-### Primer, les que canvien el disseny
+1. **Quan és la segona volta?** Abans o després de sol·licitar l'ajut? *Proposta:* abans, entre la publicació de la convocatòria i la sol·licitud. Després, cada despesa nova necessita l'autorització del Consorci.
+2. **Comprovar el 2026.** La v1 torna l'IVA el 2026 i la v2 no. Els números no poden sortir iguals. *Proposta:* acceptar-ho com a diferència explicada, i exigir que tota la resta quadri.
+3. **Des de quin any val el màxim per soci?** *Proposta:* des del 2027. Els imports aprovats del 2025 i el 2026 es portarien de la v1 com a dada, sense tornar a programar el repartiment just.
+4. **Un màxim o dos?** *Proposta:* un per a despesa corrent i un per a inversió, perquè el Consorci té un límit per a cada una.
+5. **Despeses entre dos socis.** *Proposta:* a cada soci li compta només la seva part.
+6. **Crèdit extraordinari.** La cooperativa el demana? Si és que sí, l'hem de preveure.
+7. **Regles dels interruptors.** Són bones les tres de l'apartat «Decisions»?
+8. **Saldo inicial.** *Proposta:* el programa el calcula a partir de l'any anterior i l'administrador el confirma o el corregeix.
 
-1. **Estats de l'any.** Vols els interruptors de l'esquema, que es poden combinar, o els sis estats en ordre de la v1? *Proposta:* mantenir els estats en ordre, i que cada estat digui què pot fer cada rol. Així no hi ha combinacions impossibles, com «ajut presentat» i «alta oberta» alhora.
-2. **IVA.** L'esquema diu que l'IVA no es recupera, configurable per anys. La v1 el torna en la mateixa proporció que l'ajut: si l'ajut cobreix la meitat, torna la meitat de l'IVA. Quina regla val per al 2025 i el 2026, i quina a partir del 2027?
-3. **Ajut per previsió o per grup.** El Consorci continua concedint per grups? Si és així, *proposta:* guardar els imports per grup i calcular els de cada previsió.
-4. **Màxim per soci.** Com es calcula? És igual per a tothom i es fixa a principi d'any, o depèn del que queda després de les despeses comunes i de secció? Si hi ha màxim, encara fa falta el repartiment just?
-
-### Després, les que aclareixen l'esquema
-
-5. **«Import tornat».** És el que la cooperativa torna al soci, o el que s'ha de tornar al Consorci?
-6. **«Aquest import ja s'ha destinat a una altra previsió».** Vol dir que un soci pot pujar una previsió si n'ha baixat una altra?
-7. **Marge de maniobra.** És una previsió comuna més, o una reserva que redueix el que queda per repartir? Què passa si no es gasta?
-8. **Saldo inicial.** Pot ser a favor del soci i en contra? S'escriu a mà o surt de tancar l'any anterior?
-9. **Factures amb l'ajut presentat.** `AJUT_PRESENTAT` bloqueja les previsions. Les factures es poden continuar afegint? A la v1, sí, fins que l'ajut és autoritzat.
-10. **Qui revisa les factures dels socis?** Compten de seguida, o les ha de validar algú?
-11. **Login.** Només els productors, o tots els socis com ara?
-12. **Dades obligatòries.** Quins subtipus demanen marge, tancament o contracte de lloguer, i quins camps té cada formulari?
-13. **Control agronòmic.** Què hi vols, i entra en aquesta primera versió? *Proposta:* deixar-lo per a més endavant.
-
-### Idees de la v1 que tampoc no surten a l'esquema
-
-14. El registre d'hores, els albarans d'oli i la ponderació de les despeses de secció segons el nombre de socis estaven apuntats com a pendents. Els volem a la v2?
+Fora d'aquesta versió: registre d'hores, albarans d'oli i ponderació de les despeses de secció.
 
 ## Annex. On és cada operació de la v1
 
