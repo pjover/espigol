@@ -1,0 +1,16 @@
+# Construcció
+/build/
+bazel-*
+target/
+
+# Dades reals de la cooperativa: mai al repositori, que és públic
+/privat/
+*.db
+*.db-shm
+*.db-wal
+.env
+
+# Sistema i eines
+.DS_Store
+.claude/settings.local.json
+.claude/worktrees/
