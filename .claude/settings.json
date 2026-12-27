@@ -1,0 +1,14 @@
+{
+  "enabledPlugins": {
+    "egm@egm": true,
+    "superpowers@claude-plugins-official": false
+  },
+  "extraKnownMarketplaces": {
+    "egm": {
+      "source": {
+        "source": "github",
+        "repo": "google/elephant-goldfish-model"
+      }
+    }
+  }
+}
