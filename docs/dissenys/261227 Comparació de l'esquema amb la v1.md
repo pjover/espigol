@@ -83,9 +83,9 @@ Usuaris · Previsions · Finançament (abans «Préstecs») · Ajuts · Control 
 ### Interruptors, i no estats
 L'any no té estats: tot es governa amb interruptors, i el programa ha de prohibir les combinacions absurdes. `AJUT_PRESENTAT` passa a dir-se `AJUT_SOLICITAT`, i n'hi ha quatre de nous: `AJUT_PRE_CONCEDIT`, `AJUT_JUSTIFICAT`, `AJUT_CONCEDIT` i `AJUT_TORNAT`.
 
-Regles proposades, **encara per confirmar**:
+Regles:
 
-1. Els cinc `AJUT_…` s'encenen en ordre. Per encendre'n un, l'anterior ha d'estar encès. Per apagar-ne un, els posteriors han d'estar apagats.
+1. Els cinc `AJUT_…` s'encenen en ordre: per encendre'n un, l'anterior ha d'estar encès. Un cop encesos, es queden encesos tot l'exercici. Només l'administrador els pot apagar, a mà, per fer algun ajust, i començant pel darrer.
 2. Amb `AJUT_SOLICITAT` encès, `PREVISIONS_CR`, `ALTA_PREVISIONS_SOCIS` i `EDICIO_PREVISIO_SOCIS` han d'estar apagats.
 3. Factures i fotos es poden afegir fins que s'encén `AJUT_JUSTIFICAT`, sigui quin sigui el valor dels altres. Les fotos hi entren perquè el BOIB en demana de totes les despeses per justificar l'ajut.
 
@@ -96,7 +96,11 @@ Regles proposades, **encara per confirmar**:
   > màxim per soci = (límit de l'any − previsions comunes i de secció − fons de maniobra) ÷ socis productors a principis d'any
 
 - **El que un soci no demana va al fons de maniobra.** El CR decideix què se'n fa.
-- **Segona volta.** Si el CR ho vol, torna a encendre `ALTA_PREVISIONS_SOCIS` i els socis proposen despeses noves a compte del fons. El CR les mira i n'autoritza l'import sencer, una part o res.
+- **Segona volta.** Es fa abans de sol·licitar l'ajut. Si el CR ho vol, torna a encendre `ALTA_PREVISIONS_SOCIS` i els socis proposen despeses noves a compte del fons. El CR les mira i n'autoritza l'import sencer, una part o res.
+
+- **Dos màxims per soci:** un per a despesa corrent i un per a inversió.
+- **Despeses compartides entre socis:** a cada soci li compta només la seva part.
+- **Val a partir del 2027.** Els imports aprovats del 2025 i del 2026 es porten de la v1 com a dada, perquè ja estan repartits. El repartiment just no es torna a programar.
 
 Exemple amb xifres inventades:
 
@@ -118,7 +122,8 @@ Exemple amb xifres inventades:
 - **Ajut per grups:** el Consorci concedeix per grups. S'escriu l'import del grup i el programa calcula el de cada previsió.
 - **Import concedit:** el que el Consorci ha concedit i pagat a la cooperativa.
 - **Import tornat:** el que la cooperativa torna al soci.
-- **Saldo inicial:** pot ser a favor del soci o en contra.
+- **Saldo inicial:** pot ser a favor del soci o en contra. El programa el calcula a partir de l'any anterior, i l'administrador el confirma o el corregeix.
+- **Comparar amb la v1:** per fer la comparació, les opcions de l'any es posen iguals que a la v1. Així els números han de sortir iguals.
 
 ### Persones
 - **Login:** només els socis productors.
@@ -156,7 +161,7 @@ Per això, a la previsió hi hem de guardar les mesures, i no només l'import. L
 - **Tres pressuposts.** La llei els exigeix a partir de 40.000 € en obres i de 15.000 € en subministraments o serveis. La cooperativa pot posar un límit més baix.
 - **Canvis després de la sol·licitud.** Qualsevol modificació del projecte necessita l'autorització prèvia del Consorci. La sol·licitud es presenta en quinze dies hàbils des de la publicació.
 - **El fons sense destinar no es pot demanar.** El pressupost ha de detallar totes les despeses. El que quedi al fons quan se sol·licita l'ajut és ajut que no es demana.
-- **Crèdit extraordinari.** El 2026 hi ha una segona bossa: paga el 20,36 % de les despeses a.4, a.6 (sense ormejos) i a.7 que passen del límit corrent. S'ha de demanar en un pressupost a part, i una factura només pot anar a una de les dues bosses. Ni l'esquema ni la v1 ho preveuen.
+- **Crèdit extraordinari.** El 2026 hi ha una segona bossa: paga el 20,36 % de les despeses a.4, a.6 (sense ormejos) i a.7 que passen del límit corrent. S'ha de demanar en un pressupost a part, i una factura només pot anar a una de les dues bosses. Ni l'esquema ni la v1 ho preveuen, i per ara la v2 tampoc.
 - **Relació certificada de socis (A4).** Per cada soci: nom, llinatges, NIF, polígons i parcel·les, i quin tant per cent és dins la Serra de Tramuntana. Aquest percentatge no surt a l'esquema de les finques.
 - **Dates del 2026.** Les despeses han de ser d'entre l'1 de gener i el 31 de desembre, i la justificació es pot presentar fins al 29 de gener de 2027.
 
@@ -248,18 +253,9 @@ La v1 té sis estats en ordre: previsions obertes, previsions tancades, ajut pre
 | Documents A, A4 i B | Sol·licitud, relació certificada de socis i declaració responsable |
 | Control agronòmic | Un mòdul nou. L'esquema només en diu el nom |
 
-## Preguntes que queden
+## Fora d'aquesta versió
 
-1. **Quan és la segona volta?** Abans o després de sol·licitar l'ajut? *Proposta:* abans, entre la publicació de la convocatòria i la sol·licitud. Després, cada despesa nova necessita l'autorització del Consorci.
-2. **Comparar amb la v1.** Si una opció d'un any no és igual que a la v1, els números no poden sortir iguals. *Proposta:* acceptar-ho com a diferència explicada, i exigir que tota la resta quadri.
-3. **Des de quin any val el màxim per soci?** *Proposta:* des del 2027. Els imports aprovats del 2025 i el 2026 es portarien de la v1 com a dada, sense tornar a programar el repartiment just.
-4. **Un màxim o dos?** *Proposta:* un per a despesa corrent i un per a inversió, perquè el Consorci té un límit per a cada una.
-5. **Despeses entre dos socis.** *Proposta:* a cada soci li compta només la seva part.
-6. **Crèdit extraordinari.** La cooperativa el demana? Si és que sí, l'hem de preveure.
-7. **Regles dels interruptors.** Són bones les tres de l'apartat «Decisions»?
-8. **Saldo inicial.** *Proposta:* el programa el calcula a partir de l'any anterior i l'administrador el confirma o el corregeix.
-
-Fora d'aquesta versió: registre d'hores, albarans d'oli i ponderació de les despeses de secció.
+Registre d'hores, albarans d'oli, ponderació de les despeses de secció, control agronòmic i crèdit extraordinari.
 
 ## Annex. On és cada operació de la v1
 
