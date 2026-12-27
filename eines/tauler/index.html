@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ca"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tauler d'Espígol</title>
+<meta name="claude:search" content="Tauler de seguiment del projecte Espígol 2. Un diagrama amb un carril per fase i una caixa per tiquet, amb fletxes que mostren quin tiquet n'espera un altre. A sota hi ha els tiquets agrupats per estat, amb enllaços a GitHub. Kanban, swimlanes, dependency graph, project board, ticket tracker.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Gabarito:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15102a);--ink:light-dark(#241a4d,#ece6ff);--soft:light-dark(#5d5387,#b3a8dc);--line:light-dark(#d9d0f2,#3a3064);--camp:light-dark(#46348c,#2a1f5c);--carril:light-dark(#f3effc,#1f183b);--fletxa:light-dark(#46348c,#c9b4ff);--resolta:light-dark(#b0a3d8,#5f5296)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html{scrollbar-gutter:stable}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--camp);color:#fff}
+.dins{max-width:1240px;margin:auto;padding:clamp(24px,4vw,40px) max(3vw,16px)}
+h1,h2{font-family:Gabarito,Figtree,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,52px)}
+header p{margin:10px 0 0;color:#ddd3ff;max-width:65ch}
+.fet{--f:#d6c6ff;--v:#d6c6ff;--t:#241a4d}.revisio{--f:#ffd84a;--v:#ffd84a;--t:#241a4d}
+.apunt{--f:#fff;--v:#6a4fd0;--t:#241a4d}.espera{--f:var(--bg);--v:light-dark(#a594e0,#6d5fae);--t:var(--ink)}
+#marc{overflow-x:auto}
+#diagrama{position:relative}
+#diagrama svg{position:absolute;inset:0;pointer-events:none}
+.carril{position:absolute;left:0;right:0;background:var(--carril);border-radius:16px}
+.carril h2{position:sticky;left:16px;width:max-content;padding-top:12px;font-size:20px}
+.carril span{font:400 14px Figtree,sans-serif;color:var(--soft);margin-left:8px}
+.caixa{position:absolute;display:flex;flex-direction:column;justify-content:space-between;padding:9px 12px;border:2px solid var(--v);border-radius:14px;background:var(--f);color:var(--t);font-size:14px;line-height:1.25}
+.caixa a{color:inherit;font-weight:600;text-decoration:none}
+.caixa a:hover{text-decoration:underline}
+.caixa small{font-size:13px}.caixa small a{text-decoration:underline}
+path{fill:none;stroke:var(--fletxa);stroke-width:2}polygon{fill:var(--fletxa)}
+.resolta path{stroke:var(--resolta);stroke-dasharray:5 4}.resolta polygon{fill:var(--resolta)}
+#llistes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:36px 24px;padding-top:0}
+#llistes h2{font-size:24px;display:flex;align-items:center;gap:10px}
+h2 i{width:16px;height:16px;border-radius:50%;background:var(--f);border:2px solid var(--v)}
+h2 b{margin-left:auto}
+ul{list-style:none;margin:12px 0 0;padding:0}
+li{border-top:1px solid var(--line);padding:4px 0 12px}
+li a{color:inherit;text-decoration:none;font-weight:600;display:block;padding:10px 0 2px}
+li a:hover{text-decoration:underline}
+li small{font-size:14px;color:var(--soft)}li small a{display:inline;padding:0;text-decoration:underline}
+a:focus-visible,#marc:focus-visible{outline:3px solid #e0a800;outline-offset:2px}
+footer{color:var(--soft);font-size:14px}footer .dins{padding-top:0}footer a{color:inherit}
+</style></head><body>
+<header><div class="dins"><h1 id="titol">Tauler d'Espígol</h1>
+<p>Cada carril és una fase i cada caixa, un tiquet. La fletxa va del tiquet que s'ha de fer primer al que l'espera; és discontínua quan el primer ja està fet.</p></div></header>
+<div class="dins"><div id="marc" tabindex="0" role="region" aria-label="Diagrama dels tiquets per fases"><div id="diagrama"></div></div></div>
+<main class="dins" id="llistes"></main>
+<footer><div class="dins"><span id="quan">Carregant els tiquets…</span> · <a href="https://github.com/pjover/espigol/issues">Tots els tiquets a GitHub</a></div></footer>
+<script>
+{
+const FASES=[['preparació','Preparació'],['pla','Pla'],['lògica','Lògica'],['dades','Dades']];
+const ESTATS=[['revisio','Per revisar'],['apunt','Es pot començar'],['espera','Esperant'],['fet','Fet']];
+const net=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const enllac=u=>String(u).startsWith('https://github.com/')?net(u):'#';
+const peticio=t=>`<a href="${enllac(t.peticio.url)}">petició #${net(t.peticio.numero)}</a>`;
+const espera=t=>t.espera.length?'Espera '+t.espera.map(n=>'#'+net(n)).join(' i '):'Espera una cosa de fora de GitHub';
+const nota=t=>t.estat==='revisio'&&t.peticio?`Revisa la ${peticio(t)}`:t.estat==='espera'?espera(t):'';
+const peu=t=>nota(t)||net(ESTATS.find(e=>e[0]===t.estat)?.[1]??'');
+
+// Mides en píxels: caixa, espai entre columnes, títol i marge de baix del carril.
+const ALT=98,SEP=12,PAS=48,VORA=16,TITOL=46,BAIX=22,ENTRE=12,AMPLE=184;
+
+// La columna d'un tiquet és el camí més llarg de dependències que té al darrere.
+const columnes=tots=>{
+  const per=new Map(tots.map(t=>[t.numero,t])),col=new Map();
+  const mira=(t,cami)=>{
+    if(col.has(t.numero))return col.get(t.numero);
+    if(cami.includes(t.numero))return 0;
+    const c=Math.max(-1,...t.depen.filter(n=>per.has(n)).map(n=>mira(per.get(n),[...cami,t.numero])))+1;
+    col.set(t.numero,c);return c;
+  };
+  tots.forEach(t=>mira(t,[]));
+  return col;
+};
+const cami=punts=>{
+  const p=punts.filter((a,i)=>!i||a[0]!==punts[i-1][0]||a[1]!==punts[i-1][1]);
+  let d=`M${p[0]}`;
+  for(let i=1;i<p.length-1;i++){
+    const [a,b,c]=[p[i-1],p[i],p[i+1]],cap=(q)=>{
+      const l=Math.hypot(q[0]-b[0],q[1]-b[1]),r=Math.min(7,l/2)/l;
+      return [b[0]+(q[0]-b[0])*r,b[1]+(q[1]-b[1])*r];
+    };
+    d+=`L${cap(a)}Q${b} ${cap(c)}`;
+  }
+  return d+`L${p.at(-1)}`;
+};
+const dibuixa=tots=>{
+  const col=columnes(tots),n=Math.max(0,...col.values())+1;
+  const minim=2*VORA+n*AMPLE+(n-1)*PAS,W=Math.max(marc.clientWidth,minim);
+  const ample=(W-2*VORA-(n-1)*PAS)/n,lloc=new Map();
+  const esq=c=>VORA+c*(ample+PAS);
+  let y=0,html='';
+  for(const [clau,nom] of FASES){
+    const seus=tots.filter(t=>t.fase===clau),files=Array(n).fill(0);
+    for(const t of seus){const c=col.get(t.numero);lloc.set(t.numero,{c,x:esq(c),y:y+TITOL+files[c]++*(ALT+SEP)})}
+    const f=Math.max(...files),alt=f?TITOL+f*(ALT+SEP)-SEP+BAIX:TITOL;
+    for(const t of seus)lloc.get(t.numero).baix=y+alt;
+    html+=`<section class="carril" style="top:${y}px;height:${alt}px"><h2>${nom}<span>${seus.length?`${seus.filter(t=>t.estat==='fet').length} de ${seus.length} fets`:'sense tiquets'}</span></h2></section>`;
+    y+=alt+ENTRE;
+  }
+  const H=y-ENTRE;
+  const fletxes=tots.flatMap(t=>t.depen.filter(d=>lloc.has(d)&&lloc.get(d).c<lloc.get(t.numero).c).map(d=>[d,t.numero]));
+  // Cada tiquet d'origen baixa per la seva pròpia línia dins l'espai entre columnes.
+  const linies=Array.from({length:n},()=>[]);
+  for(const [a,b] of fletxes)for(const g of new Set([lloc.get(a).c,lloc.get(b).c-1]))if(!linies[g].includes(a))linies[g].push(a);
+  const via=(g,a)=>esq(g)+ample+10+(linies[g].indexOf(a)+1)*(PAS-26)/(linies[g].length+1);
+  const fets=new Set(tots.filter(t=>t.estat==='fet').map(t=>t.numero));
+  const svg=fletxes.map(([a,b])=>{
+    const o=lloc.get(a),d=lloc.get(b),y1=o.y+ALT/2+9,y2=d.y+ALT/2-9,x1=via(o.c,a),x2=via(d.c-1,a);
+    // Si se salta columnes, passa pel marge de baix del carril per no trepitjar cap caixa.
+    const canal=d.baix-6-(linies[d.c-1].indexOf(a)%3)*5;
+    const mig=d.c-o.c>1?[[x1,canal],[x2,canal]]:[];
+    return `<g${fets.has(a)?' class="resolta"':''}><path d="${cami([[o.x+ample,y1],[x1,y1],...mig,[x2,y2],[d.x-7,y2]])}"/><polygon points="${d.x-1},${y2} ${d.x-10},${y2-5} ${d.x-10},${y2+5}"/></g>`;
+  }).join('');
+  html+=`<svg width="${W}" height="${H}" aria-hidden="true">${svg}</svg>`;
+  html+=tots.filter(t=>lloc.has(t.numero)).map(t=>{const p=lloc.get(t.numero);
+    return `<div class="caixa ${net(t.estat)}" style="left:${p.x}px;top:${p.y}px;width:${ample}px;height:${ALT}px"><a href="${enllac(t.url)}">#${net(t.numero)} ${net(t.titol)}</a><small>${peu(t)}</small></div>`}).join('');
+  diagrama.style.cssText=`width:${W}px;height:${H}px`;
+  diagrama.innerHTML=html;
+};
+const llista=([clau,nom],tots)=>{
+  const seus=tots.filter(t=>t.estat===clau);
+  return seus.length?`<section class="${clau}"><h2><i></i>${nom}<b>${seus.length}</b></h2><ul>${seus.map(t=>
+    `<li><a href="${enllac(t.url)}">#${net(t.numero)} ${net(t.titol)}</a><small>${nota(t)}</small></li>`).join('')}</ul></section>`:'';
+};
+fetch('tickets.json').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
+  const t=d.tiquets,fets=t.filter(x=>x.estat==='fet').length;
+  titol.textContent=`${fets} de ${t.length} tiquets fets`;
+  llistes.innerHTML=ESTATS.map(e=>llista(e,t)).join('');
+  quan.textContent='Dades de GitHub del '+new Date(d.actualitzat).toLocaleString('ca',{dateStyle:'long',timeStyle:'short'});
+  let abans=0;
+  const ajusta=()=>{if(marc.clientWidth!==abans){abans=marc.clientWidth;dibuixa(t)}};
+  ajusta();
+  const mida=new ResizeObserver(ajusta);
+  mida.observe(marc);
+}).catch(()=>{quan.textContent="No s'han pogut carregar els tiquets"});
+}
+</script></body></html>
