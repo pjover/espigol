@@ -33,4 +33,16 @@ Gestió dels ajuts anuals de la Cooperativa d'Estellencs. Llegeix el `README.md`
 
 ## Privacitat
 
-Aquest repositori és **públic**. No hi posis mai noms de socis, factures, imports reals, adreces ni contrasenyes, tampoc als tiquets ni a les proves. Les dades reals viuen fora del repositori; per als exemples, inventa-les.
+**Aquest repositori és públic.** Qualsevol pot llegir el codi, l'historial, els tiquets, els comentaris i les *pull requests*, també les versions antigues.
+
+**Cap tiquet, cap fitxer de codi i cap document Markdown pot fer menció a servidors ni a infraestructura privada:** ni noms de màquines, ni adreces, usuaris o ports, ni com s'hi connecta, ni scripts per fer-ho. Tot això va a la carpeta `context/`, que és fora del repositori.
+
+Tampoc no hi posis mai:
+- dades reals: noms de socis, factures, imports ni adreces. Per als exemples i les proves, inventa-les
+- contrasenyes, claus ni *tokens*, ni on es guarden
+
+La norma val també per als noms de branca, els missatges de commit i els comentaris. Si un script necessita una dada d'aquestes, que la llegeixi d'un fitxer de fora o d'una variable d'entorn.
+
+**Abans de pujar res o d'escriure un tiquet**, repassa'l amb aquesta llista. Si dubtes, no ho posis i demana-ho a en Pere.
+
+**Si s'hi escapa alguna cosa**, editar no basta: git i GitHub guarden les versions antigues. Avisa en Pere de seguida, canvia la clau si n'era una, i proposa-li refer l'historial o esborrar el tiquet. No ho facis sense el seu sí.
