@@ -5,7 +5,7 @@ Compara l'esquema fet a mà de la versió 2 amb el que ja fa la versió 1, per s
 **En tres frases:**
 - L'esquema cobreix bé els socis, les previsions i els documents per al Consorci, i hi afegeix coses que la v1 no té: finques, pressupostos, fotos, deute per soci i reclamació de pagaments.
 - Hi falten sobretot **regles de càlcul**: com es reparteix el pressupost, com baixa l'ajut concedit fins a cada previsió i com es calcula el que es torna a cada soci.
-- En quatre punts l'esquema i la v1 **no deien el mateix**: els estats de l'any, l'IVA, l'ajut per grups i el màxim per soci. En Pere ja els ha decidit (vegeu «Decisions»).
+- En tres punts l'esquema i la v1 **no deien el mateix**: els estats de l'any, l'ajut per grups i el màxim per soci. En Pere ja els ha decidit (vegeu «Decisions»).
 
 ## Paraules
 
@@ -52,7 +52,7 @@ Usuaris i login · Préstecs · Ajuts · Control agronòmic
 - Data prevista, pressuposts, fotos
 - Dades addicionals: declaració responsable d'aplicació, dades del marge, dades del tancament
 - Deute per soci, a partir dels imports i del repartiment
-- Import recuperable per soci: l'IVA no es recupera *(configurable per anys)*; relacionat amb la taxonomia
+- Import recuperable per soci, amb IVA o sense *(configurable per anys)*; relacionat amb la taxonomia
 - **Informes:** resum de previsions, amb totals fins a una data, per secció i per soci
 
 ### Ajuts
@@ -114,7 +114,7 @@ Exemple amb xifres inventades:
 **Com ho podríem fer** (proposta, encara per parlar): el fons és un compte amb entrades i sortides. Hi entra la reserva inicial, el que sobra a la primera volta i el que s'allibera quan una previsió baixa o es cancel·la. En surt el que autoritza el CR. Un soci pot pujar una previsió lliurement fins al seu màxim durant la primera volta; després, qualsevol augment surt del fons i necessita el sí del CR. Això substitueix la frase de l'esquema «aquest import ja s'ha destinat a una altra previsió».
 
 ### Doblers i ajut
-- **IVA:** a partir de les ajudes del 2026, l'IVA no es torna als socis. Per al 2025 val la regla de la v1.
+- **IVA:** si l'IVA es torna als socis o no és una opció configurable per anys.
 - **Ajut per grups:** el Consorci concedeix per grups. S'escriu l'import del grup i el programa calcula el de cada previsió.
 - **Import concedit:** el que el Consorci ha concedit i pagat a la cooperativa.
 - **Import tornat:** el que la cooperativa torna al soci.
@@ -194,7 +194,7 @@ Són el cor de la v1, i el que hem de poder demostrar amb Rattle. Les regles 3, 
 6. **Import aprovat.** El resultat d'aquest càlcul queda desat a cada previsió. Si després se'n canvia una, s'ha de tornar a calcular abans de demanar l'ajut.
 7. **Grups d'ajut (concessions).** L'ajut no es demana previsió per previsió: s'ajunten les que tenen el mateix subtipus i el mateix nom.
 8. **De l'ajut del grup a cada previsió.** Compta el més petit entre el concedit i l'executat del grup, i es reparteix segons el que ha gastat cada previsió. Només compten les factures pagades del tot.
-9. **Quant es torna a cada soci.** La seva part de l'ajut segons la taula de repartiment, sense passar mai del que va avançar i es va gastar. La v1 hi afegeix l'IVA en la mateixa proporció; a partir del 2026, no.
+9. **Quant es torna a cada soci.** La seva part de l'ajut segons la taula de repartiment, sense passar mai del que va avançar i es va gastar. Si l'any està configurat per tornar l'IVA, s'hi afegeix en la mateixa proporció.
 10. **Doblers no gastats.** Si un soci va avançar més del que han costat les factures, la diferència se li torna sencera. No és ajut ni pèrdua.
 11. **Pèrdua assumida.** El que es va gastar i l'ajut no cobreix se'l queda el soci. La despesa fora d'ajuts s'assumeix sencera.
 12. **Cèntims exactes.** En repartir l'ajut i les devolucions, els cèntims que sobren es donen un a un, i la suma quadra. En canvi, el repartiment just i la prorrata (regles 3 i 4) arrodoneixen cada import per separat, i hi pot ballar algun cèntim. És un bon lloc per aprofitar Rattle.
@@ -251,7 +251,7 @@ La v1 té sis estats en ordre: previsions obertes, previsions tancades, ajut pre
 ## Preguntes que queden
 
 1. **Quan és la segona volta?** Abans o després de sol·licitar l'ajut? *Proposta:* abans, entre la publicació de la convocatòria i la sol·licitud. Després, cada despesa nova necessita l'autorització del Consorci.
-2. **Comprovar el 2026.** La v1 torna l'IVA el 2026 i la v2 no. Els números no poden sortir iguals. *Proposta:* acceptar-ho com a diferència explicada, i exigir que tota la resta quadri.
+2. **Comparar amb la v1.** Si una opció d'un any no és igual que a la v1, els números no poden sortir iguals. *Proposta:* acceptar-ho com a diferència explicada, i exigir que tota la resta quadri.
 3. **Des de quin any val el màxim per soci?** *Proposta:* des del 2027. Els imports aprovats del 2025 i el 2026 es portarien de la v1 com a dada, sense tornar a programar el repartiment just.
 4. **Un màxim o dos?** *Proposta:* un per a despesa corrent i un per a inversió, perquè el Consorci té un límit per a cada una.
 5. **Despeses entre dos socis.** *Proposta:* a cada soci li compta només la seva part.
