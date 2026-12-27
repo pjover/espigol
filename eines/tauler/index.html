@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ca"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tauler d'Espígol</title>
+<meta name="claude:search" content="Tauler de seguiment del projecte Espígol 2. Cada fase és una espiga d'espígol i cada tiquet, una flor que s'obre quan està fet. A sota hi ha els tiquets agrupats per estat, amb enllaços a GitHub. Kanban, project board, ticket tracker.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Gabarito:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15102a);--ink:light-dark(#241a4d,#ece6ff);--soft:light-dark(#5d5387,#b3a8dc);--line:light-dark(#d9d0f2,#3a3064);--camp:light-dark(#46348c,#2a1f5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--camp);color:#fff}
+.dins{max-width:1240px;margin:auto;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+header .dins{padding-bottom:0}
+h1,h2{font-family:Gabarito,Figtree,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,52px)}
+header p{margin:10px 0 0;color:#ddd3ff;max-width:60ch}
+#camp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:20px}
+#camp figure{margin:0;text-align:center}
+#camp svg{display:block;width:100%;height:auto;max-height:340px}
+figcaption{padding:10px 0 18px;font-weight:600}
+figcaption span{display:block;font-weight:400;font-size:14px;color:#ddd3ff}
+svg text{font:600 15px Figtree,sans-serif;text-anchor:middle;dominant-baseline:central}
+.fet{--f:#c9b4ff;--v:#c9b4ff;--t:#241a4d}.revisio{--f:#ffd84a;--v:#ffd84a;--t:#241a4d}
+.apunt{--f:#fff;--v:#fff;--t:#241a4d}.espera{--f:var(--camp);--v:#a594e0;--t:#ddd3ff}
+.flor ellipse{fill:var(--f);stroke:var(--v);stroke-width:1.5}.flor text{fill:var(--t)}
+.flor:hover ellipse{stroke-width:3}
+#llistes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:36px 24px}
+h2{font-size:24px;display:flex;align-items:center;gap:10px}
+h2 i{width:16px;height:16px;border-radius:50%;background:var(--f);border:2px solid light-dark(#46348c,var(--v))}
+h2 b{margin-left:auto;font-size:24px}
+ul{list-style:none;margin:12px 0 0;padding:0}
+li{border-top:1px solid var(--line);padding:4px 0 12px}
+li a{color:inherit;text-decoration:none;font-weight:600;display:block;padding:10px 0 2px}
+li a:hover{text-decoration:underline}
+li small{font-size:14px;color:var(--soft)}li small a{display:inline;padding:0;text-decoration:underline}
+a:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+footer{color:var(--soft);font-size:14px}footer .dins{padding-top:0}footer a{color:inherit}
+</style></head><body>
+<header><div class="dins"><h1 id="titol">Tauler d'Espígol</h1>
+<p>Cada espiga és una fase i cada flor, un tiquet. Toca'n una per obrir-la a GitHub.</p>
+<div id="camp"></div></div></header>
+<main class="dins" id="llistes"></main>
+<footer><div class="dins"><span id="quan">Carregant els tiquets…</span> · <a href="https://github.com/pjover/espigol/issues">Tots els tiquets a GitHub</a></div></footer>
+<script>
+{
+const FASES=[['preparació','Preparació'],['pla','Pla'],['lògica','Lògica'],['dades','Dades']];
+const ESTATS=[['revisio','Per revisar'],['apunt','Es pot començar'],['espera','Esperant'],['fet','Fet']];
+const net=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const enllac=u=>String(u).startsWith('https://github.com/')?net(u):'#';
+
+// Una flor són tres pètals al costat de la tija, amb el número al mig.
+const flor=(t,i,n)=>{
+  const pas=Math.min(42,215/Math.max(n,1)),y=34+i*pas,x=i%2?118:82,g=i%2?1:-1;
+  return `<a href="${enllac(t.url)}" class="flor ${net(t.estat)}"><title>#${net(t.numero)} ${net(t.titol)}</title>
+  <ellipse cx="${x+g*13}" cy="${y-9}" rx="13" ry="8" transform="rotate(${g*-35} ${x+g*13} ${y-9})"/>
+  <ellipse cx="${x+g*13}" cy="${y+9}" rx="13" ry="8" transform="rotate(${g*35} ${x+g*13} ${y+9})"/>
+  <ellipse cx="${x}" cy="${y}" rx="16" ry="14"/><text x="${x}" y="${y}">${net(t.numero)}</text></a>`;
+};
+const espiga=([clau,nom],tots)=>{
+  const seus=tots.filter(t=>t.fase===clau),fets=seus.filter(t=>t.estat==='fet').length;
+  return `<figure><svg viewBox="30 0 140 340" role="group" aria-label="${nom}">
+  <path d="M100 ${seus.length?22:150}V340" stroke="#7fb069" stroke-width="5" stroke-linecap="round"/>
+  <path d="M100 318Q62 306 52 262Q92 276 100 318Z" fill="#7fb069"/><path d="M100 334Q138 322 148 278Q108 292 100 334Z" fill="#5f9150"/>
+  ${seus.map((t,i)=>flor(t,i,seus.length)).join('')}</svg>
+  <figcaption>${nom}<span>${seus.length?`${fets} de ${seus.length}`:'sense tiquets'}</span></figcaption></figure>`;
+};
+const nota=t=>t.estat==='revisio'&&t.peticio?`Revisa la <a href="${enllac(t.peticio.url)}">petició #${net(t.peticio.numero)}</a>`
+  :t.estat==='espera'?(t.espera.length?'Espera '+t.espera.map(n=>'#'+net(n)).join(' i '):'Espera una cosa de fora de GitHub'):'';
+const llista=([clau,nom],tots)=>{
+  const seus=tots.filter(t=>t.estat===clau);
+  return seus.length?`<section class="${clau}"><h2><i></i>${nom}<b>${seus.length}</b></h2><ul>${seus.map(t=>
+    `<li><a href="${enllac(t.url)}">#${net(t.numero)} ${net(t.titol)}</a><small>${nota(t)}</small></li>`).join('')}</ul></section>`:'';
+};
+fetch('tickets.json').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
+  const t=d.tiquets,fets=t.filter(x=>x.estat==='fet').length;
+  titol.textContent=`${fets} de ${t.length} tiquets fets`;
+  camp.innerHTML=FASES.map(f=>espiga(f,t)).join('');
+  llistes.innerHTML=ESTATS.map(e=>llista(e,t)).join('');
+  quan.textContent='Dades de GitHub del '+new Date(d.actualitzat).toLocaleString('ca',{dateStyle:'long',timeStyle:'short'});
+}).catch(()=>{quan.textContent="No s'han pogut carregar els tiquets"});
+}
+</script></body></html>
