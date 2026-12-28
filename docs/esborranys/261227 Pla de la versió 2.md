@@ -19,6 +19,13 @@ La v2 és bona quan, amb les dades del 2025 i del 2026, dona els mateixos númer
 - ➕ **Cada funció té una regla que s'ha de complir sempre.** Amb Rattle no només la provam: la demostram.
 - **Tot el que canvia d'un any a l'altre és configurable:** límits, tipus de despesa, taules de repartiment, dades obligatòries i si l'IVA es torna.
 
+## Abans de començar
+
+Dues feines petites de taller, que no canvien què fa el programa:
+
+- ➕ **Control de privacitat** ([#20](https://github.com/pjover/espigol/issues/20)). Atura una pujada si conté res privat. Convé fer-lo abans d'escriure codi.
+- ➕ **Treure les skills de Rattle** ([#21](https://github.com/pjover/espigol/issues/21)). La versió 2 es fa en Rust i ja no fan falta.
+
 ## Funcions, per ordre
 
 ### Etapa 1. Els números de la v1
