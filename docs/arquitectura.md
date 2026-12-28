@@ -18,6 +18,25 @@ Encara no hi ha codi.
 
 ## Les peces
 
+```mermaid
+flowchart TD
+  subgraph Portes
+    C[CLI]
+    M[MCP]
+    W[Web]
+    X[WhatsApp]
+  end
+  Portes --> K["Catàleg d'operacions<br/>permisos, interruptors, simulació, registre"]
+  K --> D["Domini<br/>regles i càlculs"]
+  K --> P[Ports]
+  S[(SQLite)] -.implementa.-> P
+  J[Adjunts] -.implementa.-> P
+  F[PDF] -.implementa.-> P
+  E[Correu i WhatsApp] -.implementa.-> P
+```
+
+Les fletxes seguides volen dir «crida». Les de punts, «s'endolla a».
+
 És un sol programa en Rust, amb cinc crates:
 
 | Crate | Què hi ha | De qui pot dependre |
@@ -104,5 +123,5 @@ Rattle permet *demostrar* que un càlcul compleix les seves regles. El deixam fi
 | Què | Abans de |
 |---|---|
 | On es desplega i qui se'n cuida. El detall no va en aquest repositori | Obrir als socis |
-| El generador de PDF: `typst` o `krilla` | El primer document en PDF |
+| Com es fan els informes i els PDF. *Proposta:* cada informe es calcula un sol cop, com a dades, i d'aquí en surten el Markdown, la web i el PDF. El PDF, amb Typst | El primer document en PDF |
 | Una llista de missatges pendents, per tornar a enviar els que fallin | Enviar reclamacions |

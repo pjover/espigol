@@ -71,6 +71,7 @@ L'any no té estats: es governa amb interruptors, i el programa prohibeix les co
 1. Els cinc `AJUT_…` s'encenen en ordre i es queden encesos. Només l'administrador els pot apagar, a mà i començant pel darrer.
 2. Amb `AJUT_SOLICITAT` encès, `PREVISIONS_CR`, `ALTA_PREVISIONS_SOCIS` i `EDICIO_PREVISIO_SOCIS` han d'estar apagats.
 3. Es poden afegir factures i fotos fins que s'encén `AJUT_JUSTIFICAT`.
+4. `AJUT_JUSTIFICAT` no es pot encendre si queden factures per verificar, o pagades sense el justificant de la transferència.
 
 ### Repartiment
 - Totes les previsions tenen taula de repartiment, també les d'un sol soci (ell hi té el 100 %).
@@ -80,42 +81,32 @@ L'any no té estats: es governa amb interruptors, i el programa prohibeix les co
 
   Es calcula dues vegades, una per a cada classe de despesa.
 
-- D'una despesa compartida, a cada soci li compta només la seva part.
-- El que un soci no demana va al fons de maniobra.
+- Per al màxim només compten les previsions de soci que van a l'ajut, per la **base, sense IVA**. D'una despesa compartida, a cada soci li compta només la seva part.
+- **El màxim queda fix quan s'encén `ALTA_PREVISIONS_SOCIS`.** Les despeses comunes que surten després es paguen del fons de maniobra, i no baixen el màxim de ningú.
 - Abans de sol·licitar l'ajut hi pot haver una **segona volta**: els socis proposen despeses a compte del fons, i el CR n'autoritza l'import sencer, una part o res. Fins que no ho autoritza, la proposta no compta per a res. El que autoritza se suma al màxim d'aquell soci.
-- El fons és un compte: hi entra la reserva, el que els socis no demanen i el que es cancel·la; en surt el que autoritza el CR.
+- **Hi ha dos fons de maniobra,** un per a corrent i un per a inversió. Cada un és un compte que no pot quedar en negatiu:
+  - Mentre dura la primera volta, el que un soci cancel·la torna al seu marge.
+  - Quan es tanca, el que els socis no han demanat passa al fons. Des de llavors, tot el que es cancel·la també hi va.
+  - En surten les despeses comunes noves i el que el CR autoritza a la segona volta.
 - Les taules de repartiment es poden canviar fins que es justifica l'ajut, i es recalcula el deute de cada soci. Els tipus de despesa, només fins que se sol·licita.
 - Els imports aprovats del 2025 i del 2026 es porten de la v1 com a dada; no es tornen a calcular.
 
 ### Ingressos i factures
-- El soci hi puja el justificant de l'ingrés, amb els CP i l'import de cada un. El deute d'un soci és el que li toca menys els seus ingressos verificats.
+- El soci hi puja el justificant de l'ingrés, amb els CP i l'import de cada un.
+- **Deute d'un soci** = la seva part de cada previsió confirmada, amb IVA − els seus ingressos verificats ± el saldo inicial.
+  - Quan la factura està verificada, compta **la factura** en lloc de la previsió. Si els preus han pujat i és més cara, el soci paga la diferència.
+  - Si es paga una factura i el soci no ha fet l'ingrés, l'ajut descompta primer el que deu. Se li torna el que sobri.
 - De cada factura hi puja el PDF, els CP i, per a cada un, la base, l'IVA i el total. El total pot ser més baix que la suma si hi ha retenció d'IRPF. El que es considera **gastat és la base més l'IVA**, com a la v1; el total només diu què s'ha de pagar al proveïdor.
 - Cada ingrés i cada factura està **pendent**, **verificat** o **rebutjat**, amb el motiu. El Tresorer rep un avís quan n'arriba un, i el soci, quan es resol.
-- **Ningú no verifica el que ha pujat ell mateix.** El que hi puja el Tresorer ho mira l'administrador, i a l'inrevés.
+- **Ningú no verifica el que ha pujat ell mateix.** El que hi puja el Tresorer ho mira l'administrador, i a l'inrevés. Per això, entre els dos rols hi ha d'haver almenys dues persones.
+- Cada factura es paga per **transferència bancària**, i se'n desa el justificant. El Consorci només paga el que es justifica amb la factura i la transferència.
 - Si falta l'ingrés previ, la factura hi entra amb un avís, i el Tresorer decideix si la paga.
 - Les reclamacions d'ingressos, factures i fotos surten d'una sola llista de «què et falta» per a cada soci.
 
 ### Ajut i devolucions
 - El Consorci concedeix per grups de previsions. S'escriu l'import del grup i el programa calcula el de cada previsió: compta el més petit entre el concedit i el gastat del grup, i es reparteix segons el que ha gastat cada una.
-- El saldo inicial de cada soci, a favor o en contra, el calcula el programa a partir de l'any anterior. L'administrador o el Tresorer el confirma o el corregeix.
-- Cap previsió no rep més del que ha gastat. Cada euro avançat acaba tornat al soci o assumit per ell.
-
-## Encara per decidir
-
-Casos de doblers que les regles d'ara no resolen. Tots duen una proposta.
-
-| | Cas | Proposta |
-|---|---|---|
-| 1 | Un soci cancel·la una previsió. Aquells doblers tornen al seu marge o van al fons? Ara, a tots dos llocs: es podrien gastar dues vegades | Mentre dura la primera volta, tornen al seu marge. Quan es tanca, el que no s'ha demanat passa al fons. Després, tot el que es cancel·la va al fons |
-| 2 | Hi ha un fons o dos? | Dos, un per a corrent i un per a inversió. Si no, un sobrant d'inversió faria passar el límit de corrent |
-| 3 | S'afegeix una despesa comuna quan els socis ja han demanat, i el màxim baixa | El màxim queda fix quan s'encén `ALTA_PREVISIONS_SOCIS`. Les despeses comunes noves surten del fons |
-| 4 | Què compta per al màxim? | Només les previsions de soci que van a l'ajut, per la base sense IVA |
-| 5 | Quant «li toca» pagar a un soci? | La seva part de cada previsió confirmada, amb IVA. Quan arriba la factura verificada, la seva part de la factura. S'hi suma o s'hi resta el saldo inicial |
-| 6 | Es paga una factura i el soci no ha fet l'ingrés. Quan arriba l'ajut, se li torna o es descompta del que deu? | Primer es descompta del que deu, i se li torna el que sobri |
-| 7 | El 2027 comença quan l'ajut del 2026 encara no se sap | El saldo inicial es posa provisional. Quan se sap l'ajut, la diferència s'apunta com un ajust amb data |
-| 8 | Una sola persona és administrador i Tresorer, i puja una factura seva | Hi ha d'haver almenys dues persones entre els dos rols |
-| 9 | El Consorci paga més que el que s'ha gastat | Surt en una línia a part, «ajut sense destinar», i no es reparteix |
-| 10 | Es pot justificar amb factures pendents de verificar? | No |
+- El saldo inicial de cada soci, a favor o en contra, el calcula el programa a partir de l'any anterior. L'administrador o el Tresorer el confirma o el corregeix. Si l'ajut de l'any anterior encara no se sap, el saldo és provisional, i després la diferència s'apunta com un ajust amb data.
+- Cap previsió no rep més del que ha gastat. Si s'escriu un import concedit més alt que el gastat, el programa avisa: ha de ser un error. Cada euro avançat acaba tornat al soci o assumit per ell.
 
 ## Fora d'aquesta versió
 
