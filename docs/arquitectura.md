@@ -39,8 +39,8 @@ Encara no hi ha codi.
 |---|---|---|
 | Web | Un enllaç d'un sol ús, per correu o WhatsApp. La sessió dura 7 dies | El que digui el seu rol |
 | WhatsApp | El telèfon de la fitxa. Cada telèfon és d'un sol soci | El que digui el seu rol |
-| CLI | Qui té accés a la màquina | Administrador |
-| MCP | Un usuari propi, que al registre surt com a «agent» | Consultar i preparar canvis. El que toca doblers només ho simula. No veu cap NIF, telèfon ni adreça |
+| CLI | Qui té accés a la màquina. S'ha de dir quina persona és, i queda al registre | Administrador, però no pot verificar el que ha pujat la mateixa persona |
+| MCP | Un usuari propi, que al registre surt com a «agent» | Consultar i preparar canvis. Els canvis de doblers només els simula. No veu cap NIF, telèfon ni adreça |
 
 **La CLI i el MCP s'executen sempre allà on hi ha les dades.** El fitxer de dades no es posa mai en una carpeta compartida o sincronitzada.
 
@@ -74,7 +74,7 @@ Encara no hi ha codi.
 
 - **Tota operació té interfície web.** Una prova automàtica falla si en falta cap. Les pàgines d'administrador que es fan servir poc surten amb un formulari automàtic, fet a partir del catàleg.
 - **Tota operació de soci té WhatsApp,** sencera al xat o amb un enllaç a la seva pàgina. Si falta el permís de Meta, no atura la sortida per la web.
-- **El que compromet doblers no es confirma al xat,** sinó amb un enllaç a la pàgina ja emplenada.
+- **Un canvi de doblers no es confirma al xat,** sinó amb un enllaç a la pàgina ja emplenada. Què ho és, es diu a [producte.md](producte.md#paraules).
 - **WhatsApp fa servir l'API oficial,** amb un número només per al programa. Es comprova que cada avís vengui de Meta i que no sigui repetit.
 
 ## Llibreries
