@@ -10,55 +10,99 @@ Espígol segueix els doblers d'un ajut de punta a punta:
 
 > **previsió** (què es vol comprar) → **sol·licitud** al Consorci, que dona l'ajut → **factura** pagada → **ajut** concedit → **devolució** al soci que havia avançat els doblers
 
-La v2 és bona quan, amb les dades del 2025 i del 2026, dona els mateixos números que la v1.
+**L'exercici del 2027 es fa amb la v2 des del començament.** Avançam al ritme de l'any: cada operació ha d'estar a punt quan els socis la necessitin. Al final de l'exercici, tot està fet, desplegat i provat.
 
 ## Com ho farem
 
-- **Primer els càlculs, sense pantalles.** Cada funció llegeix les dades d'un any i escriu un informe en Markdown.
-- ➕ **Les dades d'un any van en un fitxer** mentre no hi hagi base de dades. Així podem provar cada funció tota sola.
-- ➕ **Cada funció té una regla que s'ha de complir sempre.** Amb Rattle no només la provam: la demostram.
+- **Operació per operació, senceres.** Una operació està acabada quan té càlcul, informe en Markdown, ordre i pàgina web, i els socis ja la poden fer servir. Les que fan els socis tenen també WhatsApp.
+- **Primer el que més aprofita als socis.** Si una part pot esperar sense aturar-los, espera.
+- ➕ **Cada càlcul té una regla que s'ha de complir sempre.** L'ordinador inventa milers de casos i cerca el que la romp.
+- ➕ **Cada càlcul que també fa la v1 es compara amb el 2025 i el 2026 abans de fer-lo servir de veres** (#9 i #10).
+- ➕ **Cada lliurament el proven primer dos o tres socis**, i després s'obre a tots.
 - **Tot el que canvia d'un any a l'altre és configurable:** límits, tipus de despesa, taules de repartiment, dades obligatòries i si l'IVA es torna.
 
-## Abans de començar
+## Lliuraments
 
-Dues feines petites de taller, que no canvien què fa el programa:
+### 0. Els fonaments
 
-- ➕ **Control de privacitat** ([#20](https://github.com/pjover/espigol/issues/20)). Atura una pujada si conté res privat. Convé fer-lo abans d'escriure codi.
-- ➕ **Treure les skills de Rattle** ([#21](https://github.com/pjover/espigol/issues/21)). La versió 2 es fa en Rust i ja no fan falta.
+El mínim perquè un soci pugui entrar amb seguretat. Els socis encara no hi veuen res.
 
-## Funcions, per ordre
+- ➕ **Demanar els permisos de WhatsApp** i comprovar si serveix el número actual. És el primer que s'ha de fer, perquè depèn de Meta i no controlam quant tarda.
+- ➕ **Compilar, provar i desplegar** amb poques ordres (#5).
+- ➕ **Una operació petita que travessi totes les capes:** del càlcul a la base de dades, la web i el WhatsApp.
+- **Socis i entrada:** cada soci productor hi entra amb un enllaç d'un sol ús.
+- ➕ **Còpies de seguretat i registre** de qui ha canviat què. Hi han de ser abans que hi hagi dades de veres.
+- ✅ **Control de privacitat** (#20). ➕ **Treure les skills de Rattle** (#21).
 
-### Etapa 1. Els números de la v1
+### 1. Alta de previsions
 
-Quan acabi, podrem comparar el 2025 i el 2026 amb la v1 (#9 i #10).
+| Qui | Què pot fer |
+|---|---|
+| Administrador | Obrir el 2027: límits, tipus de despesa, taules de repartiment i fons de maniobra |
+| Rols comú i secció | Fer les previsions comunes i de secció |
+| **Soci** (web i WhatsApp) | Crear una previsió, veure les seves i saber quant li queda del màxim |
 
-| | Funció | Informe | Regla que es compleix sempre |
-|---|---|---|---|
-| 1 | ➕ **Repartir doblers al cèntim** segons uns tants per cent | Repartiment d'un import | Les parts sumen exactament el total |
-| 2 | **Dades de base:** socis, seccions, tipus de despesa i taules de repartiment | Fitxa de l'any | Cada taula suma 100 % |
-| 3 | **Previsions:** comunes, de secció i de soci | Resum de previsions | El total és la suma del que toca a cada soci |
-| 4 | **Factures.** ➕ Amb pagaments en diverses vegades, i una factura per a diverses previsions | ➕ Factures i pagaments | Les parts d'una factura no passen del seu total |
-| 5 | **Ajut.** ➕ Es demana i es concedeix per grups de previsions | ➕ Conciliació: demanat, concedit i gastat | Cap previsió no rep més del que ha gastat |
-| 6 | **Finançament:** què ha avançat cada soci i què se li torna. ➕ També el que no s'ha gastat | Resum de l'estat, general i per soci | Cada euro avançat acaba tornat o assumit pel soci |
+**Regles:** cada taula suma 100 %. Les parts sumen exactament el total. Cap soci no passa del seu màxim. Comunes + seccions + socis + fons = límit de l'any.
 
-### Etapa 2. L'any 2027
+### 2. Completar i canviar previsions
 
-| | Funció | Informe | Regla que es compleix sempre |
-|---|---|---|---|
-| 7 | **Any nou:** copiar els tipus de despesa i calcular els saldos inicials | Obertura de l'any | El saldo inicial és el saldo final de l'any anterior, més els ajustos apuntats |
-| 8 | **Interruptors i rols:** qui pot fer què, i quan | Què es pot fer ara | Cap combinació absurda d'interruptors |
-| 9 | **Màxim per soci i fons de maniobra,** amb una segona volta abans de sol·licitar l'ajut | Repartiment del pressupost | Comunes + seccions + socis + fons = límit de l'any |
-| 10 | **Finques i dades obligatòries:** contracte de lloguer, mesures dels marges, pressuposts | Què falta a cada previsió | No se sol·licita l'ajut si falta res obligatori |
-| 11 | **Deute de cada soci** i reclamació de pagament, fins a una data | Reclamació, conjunta i per soci | Deute = el que li toca − el que ha pagat |
-| 12 | **Documents del Consorci:** A, A4, B, E i F | Els mateixos documents | Els totals coincideixen amb els de les previsions |
+| Qui | Què pot fer |
+|---|---|
+| **Soci** (web i WhatsApp) | Enviar pressuposts, fotos i dades obligatòries. Confirmar, canviar o cancel·lar una previsió |
+| Administrador | Veure què falta a cada previsió. Portar la segona volta, amb el que autoritza el Consell Rector |
 
-### Etapa 3. Fer-la servir de veres
+**Regla:** cap combinació absurda d'interruptors.
 
-- **Base de dades i PDF.** Els adaptadors es faran com digui la prova de Rattle i Rust (#6).
-- **Web per als socis productors:** entrar, fer previsions, pujar factures i fotos.
-- **Revisió de les factures** que introdueixen els socis.
-- ➕ **Seguretat de les dades:** còpies, i registre de qui ha canviat què.
-- ➕ **Informes desats** tal com eren el dia que es van fer.
+### 3. Factures
+
+| Qui | Què pot fer |
+|---|---|
+| **Soci** (web i WhatsApp) | Enviar la factura en PDF amb el CP. Veure si ja està revisada |
+| Administrador | Revisar-la, apuntar-ne els pagaments i repartir-la entre diverses previsions |
+
+**Regla:** les parts d'una factura no passen del seu total.
+
+### 4. Finançament
+
+| Qui | Què pot fer |
+|---|---|
+| **Soci** (web i WhatsApp) | Veure què ha de posar, què ha posat i què li falta. Rebre la reclamació de pagament |
+| Administrador | Posar els saldos inicials, apuntar ingressos i enviar reclamacions |
+
+**Regla:** deute = el que li toca − el que ha pagat.
+
+### 5. Sol·licitud de l'ajut
+
+Depèn de quan surti la convocatòria al BOIB. El 2026 va ser el 6 d'octubre, i hi havia quinze dies hàbils per presentar-la. **Ha d'estar a punt abans.**
+
+| Qui | Què pot fer |
+|---|---|
+| Administrador | Agrupar les previsions, comprovar que no hi falta res, fer els documents A, A4, B, E i F, i tancar les previsions |
+| **Soci** (web i WhatsApp) | Rebre l'avís que s'ha sol·licitat i què hi té |
+
+**Regles:** no se sol·licita l'ajut si falta res obligatori. Els totals dels documents coincideixen amb els de les previsions.
+
+### 6. Justificació
+
+| Qui | Què pot fer |
+|---|---|
+| **Soci** (web i WhatsApp) | Enviar les darreres factures i fotos. Rebre l'avís del que li falta |
+| Administrador | Comparar demanat, concedit i gastat, i preparar la justificació |
+
+### 7. Ajut concedit, devolucions i tancament
+
+| Qui | Què pot fer |
+|---|---|
+| Administrador | Escriure l'import de cada grup, apuntar les devolucions, tancar el 2027 i obrir el 2028 |
+| **Soci** (web i WhatsApp) | Veure quant li toca i quan se li ha tornat |
+
+**Regles:** cap previsió no rep més del que ha gastat. Cada euro avançat acaba tornat o assumit pel soci. El saldo inicial d'un any és el saldo final de l'anterior, més els ajustos apuntats.
+
+## Què pot sortir malament
+
+- **Si una operació no arriba a temps,** l'administrador la fa per al soci, o edita l'any en JSON. L'exercici no s'atura.
+- **Si Meta tarda,** *propòs* obrir la web i afegir-hi el WhatsApp quan arribi, en lloc de fer esperar els socis.
+- **La v1 es queda per al 2025 i el 2026,** fins que aquests anys estiguin tancats. El 2027 només viu a la v2: mai el mateix any a dos llocs.
 
 ## Fora d'aquesta versió
 
@@ -66,7 +110,10 @@ Control agronòmic, crèdit extraordinari, registre d'hores, albarans d'oli i po
 
 ## ✏️ Per completar
 
-1. **Ordre.** Primer l'etapa 1 i després la 2? *Proposta:* sí. Mentrestant, el 2027 s'hauria de començar amb la v1.
-2. **Fons de maniobra.** El feim com un compte? Hi entra la reserva, el que els socis no demanen i el que es cancel·la; en surt el que autoritza el Consell Rector. *Proposta:* sí.
-3. **Taules de repartiment i tipus de despesa.** Fins quan es poden canviar? *Proposta:* fins que se sol·licita l'ajut.
-4. **Què hi falta?** Escriu aquí el que hi trobis a faltar: …
+1. **Quan obrim les previsions del 2027 als socis?** És la data que marca tot el lliurament 1.
+2. **L'ordre dels lliuraments 3 i 4,** factures i finançament, és el que segueix l'any de veres?
+3. **Si el WhatsApp encara no està autoritzat,** obrim només amb la web? *Proposta:* sí.
+4. **Quins dos o tres socis** ho provarien primer? *No n'escriguem els noms aquí: el repositori és públic.*
+5. **Fons de maniobra.** El feim com un compte? Hi entra la reserva, el que els socis no demanen i el que es cancel·la; en surt el que autoritza el Consell Rector. *Proposta:* sí.
+6. **Taules de repartiment i tipus de despesa.** Fins quan es poden canviar? *Proposta:* fins que se sol·licita l'ajut.
+7. **Què hi falta?** Escriu aquí el que hi trobis a faltar: …
