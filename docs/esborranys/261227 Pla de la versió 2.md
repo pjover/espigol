@@ -75,7 +75,7 @@ Va abans que les factures: els socis posen els doblers abans que n'arribi cap.
 | Qui | Què pot fer |
 |---|---|
 | **Soci** (web i WhatsApp) | Veure què ha de posar, què ha posat i què li falta. Pujar el justificant d'un ingrés, amb els CP i l'import de cada un. Rebre la reclamació de pagament |
-| Tresorer | Posar els saldos inicials, verificar els ingressos i enviar reclamacions |
+| Administrador o Tresorer | Posar els saldos inicials, verificar els ingressos i enviar reclamacions |
 
 **Regles:** deute = el que li toca − els ingressos verificats. Els imports dels CP sumen el total de l'ingrés.
 
