@@ -1,27 +1,36 @@
 # Espígol 2
 
-Gestió dels ajuts anuals de la Cooperativa d'Estellencs. Llegeix el `README.md` per a la visió general.
+Gestió dels ajuts anuals de la Cooperativa d'Estellencs. Es fa en Rust.
+
+## On és cada cosa
+
+Llegeix només el que necessitis per a la feina:
+
+| Document | Quan |
+|---|---|
+| `docs/producte.md` | Abans de tocar **què fa** el programa: regles, paraules, qui pot fer què |
+| `docs/arquitectura.md` | Abans de tocar **com està fet**: capes, llibreries, codi nou |
+| `docs/dissenys/` | Per saber **per què** es va decidir una cosa. Tenen data i no es posen al dia |
+| `docs/esborranys/` | El que encara es discuteix. No és cap decisió |
+
+- Si un disseny vell i `producte.md` o `arquitectura.md` no diuen el mateix, valen aquests dos.
+- Una decisió nova s'escriu a `producte.md` o a `arquitectura.md`, en un sol lloc, dins la mateixa *pull request* que l'aprova.
+- Una regla de negoci no va mai a `arquitectura.md`, ni una llibreria a `producte.md`.
 
 ## Llengua
 
 - Tot en català: converses amb en Pere, documents, tiquets, missatges de git, noms del codi i comentaris.
 - Paraules planeres. Explica les coses com un mestre a un alumne: primer la idea, després el detall, i un exemple si ajuda. Si cal una paraula tècnica, explica-la el primer cop.
 - Els documents que generi EGM també van en català, encara que les plantilles siguin en anglès.
-- Excepció: el que imposen les eines (paraules clau del llenguatge, `src/`, `specs/`, `proofs/`, `CLAUDE.md`).
+- Excepció: el que imposen les eines (paraules clau del llenguatge, `src/`, `Cargo.toml`, `CLAUDE.md`).
 
-## Decisions preses
+## Regles que no es poden rompre
 
-- Llenguatge: Rattle, tant com es pugui. Rust només per als adaptadors que Rattle encara no pot fer (base de dades, PDF).
-- Arquitectura hexagonal: el domini no sap res de bases de dades, fitxers ni pantalles.
-- Primer la lògica, sense interfície. Cada funció treu un informe en Markdown.
-- Mai nombres amb coma flotant per als doblers (regla heretada de la v1).
-- El projecte és bo quan els números del 2025 i del 2026 surten iguals que a la v1.
-
-## Rattle
-
-- No és Rust. Abans d'escriure'n, llegeix les skills `rattle` i `antt`.
-- Només es compila en Linux x86-64, no en macOS.
-- Mai facis passar una prova afluixant un contracte, enfortint un `requires` o posant `proved = False`, `unproved` o `axioms`, si en Pere no ho ha demanat. Si una cosa no es pot demostrar, digues quina i per què.
+- Mai nombres amb coma flotant per als doblers.
+- El domini no depèn de bases de dades, fitxers ni pantalles.
+- Cap porta (CLI, MCP, web o WhatsApp) no es bota el catàleg d'operacions.
+- Una operació no està acabada sense la seva pàgina web, i sense WhatsApp si la fan els socis.
+- Mai facis passar una prova canviant el que comprova, si en Pere no ho ha demanat. Si una regla no es compleix, digues quina i per què.
 
 ## Manera de fer feina
 
