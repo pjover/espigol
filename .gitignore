@@ -17,3 +17,6 @@ target/
 
 # Dades del tauler: es refan amb eines/tauler/genera.py
 /eines/tauler/tickets.json
+
+# Python
+__pycache__/
