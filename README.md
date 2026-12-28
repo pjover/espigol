@@ -2,9 +2,7 @@
 
 Espígol porta els comptes dels ajuts anuals d'una petita cooperativa agrícola de Mallorca, la Cooperativa d'Estellencs: què vol comprar cada soci, quina part paga l'ajut, i quants doblers torna a cadascú.
 
-Aquesta és la versió 2. Es fa de nou, i també és un laboratori per aprendre [Rattle](https://github.com/anthropics/rattle), un llenguatge que permet *demostrar* que un càlcul compleix les regles que hem escrit.
-
-> Rattle és experimental i els seus autors no el recomanen per a ús real. Mentre la versió 2 no doni els mateixos números que la versió 1, la que compta és la versió 1.
+Aquesta és la versió 2. Es fa de nou, en Rust. Mentre no doni els mateixos números que la versió 1, la que compta és la versió 1.
 
 ## Com treballam
 
@@ -12,12 +10,14 @@ Aquesta és la versió 2. Es fa de nou, i també és un laboratori per aprendre 
 2. Les idees grosses es pensen i es revisen abans de programar, amb el [mètode de l'elefant i el peix](https://github.com/google/elephant-goldfish-model): l'elefant ho recorda tot i escriu el disseny; el peix no recorda res i el llegeix amb ulls nous.
 3. Primer fem els càlculs, sense pantalles. Cada funció nova treu un informe en Markdown que es pot llegir i comprovar.
 
-## Carpetes
+## On és cada cosa
 
-| Carpeta | Què hi ha |
+| On | Què hi ha |
 |---|---|
+| [`docs/producte.md`](docs/producte.md) | Què fa el programa i amb quines regles |
+| [`docs/arquitectura.md`](docs/arquitectura.md) | Com està fet per dins |
 | `docs/esborranys/` | Dissenys que encara es discuteixen |
-| `docs/dissenys/` | Dissenys aprovats |
+| `docs/dissenys/` | Dissenys aprovats, amb la data i el perquè |
 
 ## Llicència
 
