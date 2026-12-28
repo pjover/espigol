@@ -8,7 +8,7 @@ Aquesta és la versió 2. Es fa de nou, en Rust. Mentre no doni els mateixos nú
 
 1. Cada feina és un [tiquet](https://github.com/pjover/espigol/issues), escrit amb paraules planeres.
 2. Les idees grosses es pensen i es revisen abans de programar, amb el [mètode de l'elefant i el peix](https://github.com/google/elephant-goldfish-model): l'elefant ho recorda tot i escriu el disseny; el peix no recorda res i el llegeix amb ulls nous.
-3. Primer fem els càlculs, sense pantalles. Cada funció nova treu un informe en Markdown que es pot llegir i comprovar.
+3. Feim una operació cada vegada, sencera: primer el càlcul, després l'informe, l'ordre, la web i el WhatsApp. Quan està provada, els socis ja la poden fer servir.
 
 ## On és cada cosa
 

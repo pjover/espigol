@@ -1,28 +1,108 @@
 # Arquitectura: com està fet Espígol
 
-Com s'organitza la versió 2 per dins, tal com està decidit avui. Què ha de fer el programa és a [producte.md](producte.md).
+Com s'organitza la versió 2 per dins, tal com està decidit avui. Què ha de fer el programa és a [producte.md](producte.md). Per què es va triar cada cosa, i què es va descartar, és al tiquet [#16](https://github.com/pjover/espigol/issues/16).
 
-Encara no hi ha codi. La forma final es discuteix a la [PR #17](https://github.com/pjover/espigol/pull/17).
+Encara no hi ha codi.
 
-## Decidit
+## Paraules
 
-- **Llenguatge: Rust.** Rattle queda per a una altra ocasió.
-- **Arquitectura hexagonal.** Els càlculs (el domini) van al centre i no saben res de bases de dades, fitxers ni pantalles. El que és extern s'hi endolla.
-- **Injecció de dependències.** Cada peça rep els endolls que necessita quan s'engega el programa; no se'ls cerca ella.
-- **La lògica es fa servir des de fora de tres maneres:** ordres de terminal (CLI), MCP per als agents, i web. Cap no té regles de negoci pròpies.
-- **Primer la lògica, sense pantalles.** Cada funció treu un informe en Markdown.
-- **Mai coma flotant per als doblers.** Un ordinador no pot desar 0,10 exacte en coma flotant, i els cèntims acabarien ballant.
+| Paraula | Què vol dir |
+|---|---|
+| Operació | Una cosa que es pot demanar al programa: «crea una previsió» |
+| Catàleg | La llista de totes les operacions, amb les dades que demanen i les que tornen |
+| Domini | La part amb les regles i els càlculs |
+| Porta | Per on s'entra al programa: ordres de terminal (CLI), agents (MCP), web o WhatsApp |
+| Port i adaptador | Un endoll, i el que s'hi endolla: la base de dades, el correu, els PDF |
+| Crate | Una peça de codi Rust que es compila a part |
+| Transacció | Un grup de canvis que es desen tots o no se'n desa cap |
+
+## Les peces
+
+És un sol programa en Rust, amb cinc crates:
+
+| Crate | Què hi ha | De qui pot dependre |
+|---|---|---|
+| `espigol-domini` | Regles i càlculs. Funcions pures: reben dades i tornen un resultat | De ningú, només de llibreries petites com la dels decimals |
+| `espigol-operacions` | El catàleg i els ports | Del domini |
+| `espigol-portes` | CLI, MCP, web i entrada de WhatsApp | De les operacions i el domini. No veu els adaptadors |
+| `espigol-adaptadors` | Base de dades, adjunts, PDF, correu i WhatsApp | De les operacions i el domini |
+| `espigol` | L'executable. Només ajunta les peces | De tots |
+
+- **Tot passa pel catàleg.** Cap porta no té regles pròpies ni drets especials.
+- **No hi ha API HTTP ni pantalla de terminal.**
+- **Els adaptadors es passen a mà** quan s'engega el programa, sense cap llibreria.
+- **Un port només es fa** per al que surt del programa o canvia tot sol: disc, hora, missatges i PDF.
+
+## Qui és cadascú
+
+| Porta | Com s'identifica | Què pot fer |
+|---|---|---|
+| Web | Un enllaç d'un sol ús, per correu o WhatsApp. La sessió dura 7 dies | El que digui el seu rol |
+| WhatsApp | El telèfon de la fitxa. Cada telèfon és d'un sol soci | El que digui el seu rol |
+| CLI | Qui té accés a la màquina | Administrador |
+| MCP | Un usuari propi, que al registre surt com a «agent» | Consultar i preparar canvis. El que toca doblers només ho simula. No veu cap NIF, telèfon ni adreça |
+
+**La CLI i el MCP s'executen sempre allà on hi ha les dades.** El fitxer de dades no es posa mai en una carpeta compartida o sincronitzada.
+
+## El camí d'una operació
+
+1. La porta identifica qui ho demana.
+2. El catàleg mira si el seu rol ho permet.
+3. Carrega el que cal: un any, dos, els socis o les finques.
+4. Mira si els interruptors de l'any ho deixen fer, i si la cosa és seva.
+5. El domini comprova les regles i calcula.
+6. Es desa tot, amb la nota de qui ho ha fet.
+
+- Els passos 3 a 6 van dins **una sola transacció**.
+- **Simular** és no fer el pas 6. **Confirmar** són dues crides: una simula, i l'altra ho torna a comprovar tot i desa.
+- **Els PDF i les fotos es desen abans** del pas 6, i els missatges s'envien després.
+- **Dos canvis alhora** fan cua. Si algú ha canviat la previsió mentre l'editaves, s'avisa i no s'esborra res.
+
+## Les dades
+
+| Què | Com es desa |
+|---|---|
+| Cada any: previsions, ingressos, factures, ajut i configuració | Un document JSON dins SQLite, amb la versió del seu format |
+| Socis, finques, registre de canvis i informes desats | Taules normals de SQLite |
+| PDF i fotos | Una carpeta |
+
+- **Un soci no s'esborra mai,** es dona de baixa. L'any guarda qui era productor al principi.
+- **Editar un any a mà:** `espigol any exporta` i `espigol any importa`, en JSON i només per a l'administrador. En importar, es comprova que l'any sigui coherent, s'atura si algú l'ha canviat mentrestant, i ensenya què canviarà abans de desar.
+- **Còpia de seguretat cada dia,** de les dades i dels adjunts, xifrada i fora de la màquina. S'ha de provar que es pot recuperar.
+
+## Web i WhatsApp
+
+- **Tota operació té interfície web.** Una prova automàtica falla si en falta cap. Les pàgines d'administrador que es fan servir poc surten amb un formulari automàtic, fet a partir del catàleg.
+- **Tota operació de soci té WhatsApp,** sencera al xat o amb un enllaç a la seva pàgina. Si falta el permís de Meta, no atura la sortida per la web.
+- **El que compromet doblers no es confirma al xat,** sinó amb un enllaç a la pàgina ja emplenada.
+- **WhatsApp fa servir l'API oficial,** amb un número només per al programa. Es comprova que cada avís vengui de Meta i que no sigui repetit.
+
+## Llibreries
+
+| Per a | Triada |
+|---|---|
+| Base de dades | `rusqlite` |
+| CLI | `clap` |
+| MCP | `rmcp` |
+| Web | `axum` i plantilles `askama` |
+| Doblers | `rust_decimal`. Mai coma flotant: no pot desar 0,10 exacte, i els cèntims ballarien |
+| Descriure les dades del catàleg | `schemars` |
+| Proves de regles | `proptest` |
+
+## Com es comprova
+
+- **Proves de regles:** l'ordinador inventa milers de casos i cerca el que romp una regla.
+- **Comparació amb la v1** amb les dades del 2025 i del 2026, per als càlculs que també feia.
+- **Exemples fets a mà i aprovats per en Pere** per als càlculs nous.
+
+## Rattle
+
+Rattle permet *demostrar* que un càlcul compleix les seves regles. El deixam fins que la v2 estigui completa del tot; mentrestant, el llenguatge i la manera de connectar-lo amb Rust maduraran. Com que el domini no depèn de ningú, llavors es podrà refer sense tocar la resta.
 
 ## Encara per decidir
 
-| Pregunta | Proposta de l'esborrany |
+| Què | Abans de |
 |---|---|
-| Què hi ha al centre? | Un catàleg d'operacions, i la CLI com una porta més |
-| La web passa per l'API HTTP? | No: va dins el mateix programa, damunt el catàleg |
-| Quan es fa l'API HTTP? | Quan algú la necessiti |
-| Hi ha pantalla de terminal? | No |
-| Com reben les dades els càlculs? | L'any sencer, carregat d'un cop |
-| En quina llengua van les ordres? | En català, sense accents |
-| Quines peces i llibreries? | Quatre crates i SQLite; el detall és a l'esborrany |
-
-Quan una pregunta es decideixi, passa a «Decidit» i surt d'aquesta taula.
+| On es desplega i qui se'n cuida. El detall no va en aquest repositori | Obrir als socis |
+| El generador de PDF: `typst` o `krilla` | El primer document en PDF |
+| Una llista de missatges pendents, per tornar a enviar els que fallin | Enviar reclamacions |
