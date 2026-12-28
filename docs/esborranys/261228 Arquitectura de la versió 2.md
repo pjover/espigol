@@ -235,7 +235,9 @@ Exemple. Un soci envia un PDF amb el text `CP27001`. El programa reconeix el soc
 - Quan el soci escriu, durant 24 hores se li pot contestar amb text lliure. Fora d'aquestes hores, només amb plantilles aprovades.
 - Es paga per missatge, i les tarifes canvien sovint.
 - El programa ha de poder rebre avisos des d'Internet. Per tant, ha de ser desplegat, igual que la web per als socis.
-- Sembla que un número es pot fer servir alhora a l'aplicació WhatsApp Business i a l'API, però amb condicions, i potser a través d'un proveïdor. **S'ha de comprovar abans de tocar el número que ja es fa servir.**
+- El mateix número no pot ser alhora a l'aplicació WhatsApp Business i al programa si no hi ha pel mig una empresa sòcia de Meta.
+
+**Decidit: un número nou, només per al programa.** Així parlam directament amb Meta, i el número que ja es fa servir no es toca.
 
 **Es fa en paral·lel a la web, operació per operació.** L'ordre és al pla (#8).
 
@@ -278,5 +280,5 @@ Rattle demostrava que una regla es compleix **sempre**. Rust no ho fa. El que m�
 
 ## Què queda per confirmar
 
-- Del WhatsApp: si el número actual serveix, i les regles proposades a la decisió 9.
+- Del WhatsApp: les regles proposades a la decisió 9.
 - El generador de PDF, amb una prova petita.
