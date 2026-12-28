@@ -38,7 +38,7 @@ flowchart TD
 
 ### EspiRust
 
-Només en van quedar els documents: de codi hi ha tres línies. Plantejava un programa central amb API JSON, una web amb Leptos i una pantalla de terminal, i vuit crates més dues aplicacions.
+Només en van quedar els documents: de codi hi ha tres línies. Plantejava un programa central amb API JSON, una web amb Leptos i una pantalla de terminal, i sis crates més dues aplicacions.
 
 | Idea | Què en feim |
 |---|---|
@@ -55,7 +55,7 @@ Un detall important: **a EspiRust la web no passava per l'API**. Cridava el moto
 
 La v1 ja té un catàleg de 78 operacions, i d'aquí surten soles la CLI, el MCP i la documentació. És la part que convé copiar. També ensenya què passa quan una porta se'l salta:
 
-- **La web no fa servir el catàleg.** Té el seu camí propi cap a la lògica i torna a tractar els permisos pel seu compte. El catàleg preveu el rol de soci, però cap operació no l'usa.
+- **La web no fa servir el catàleg.** Té el seu camí propi cap a la lògica, i per tant no passa per les regles del catàleg, com la simulació o la confirmació. El catàleg preveu el rol de soci, però cap operació no l'usa.
 - **La pantalla de terminal se'l salta sovint.** És la peça més grossa del programa: unes 8.200 línies de 32.800, una quarta part.
 - **La simulació copia tota la base de dades** en un fitxer a part cada vegada.
 
@@ -209,4 +209,4 @@ Rattle demostrava que una regla es compleix **sempre**. Rust no ho fa. El que m�
 2. **Qui més farà servir l'API?** Si no hi ha ningú, l'ajornam.
 3. **Pantalla de terminal:** la deixam córrer? *Proposta:* sí.
 4. **Càlculs que reben l'any sencer:** hi estàs d'acord?
-5. **Noms de les ordres en català,** com `espigol previsio llista`? A la v1 són en anglès. *Proposta:* en català i sense accents, com diu la norma del projecte.
+5. **Noms de les ordres en català,** com `espigol previsio llista`? A la v1 són en anglès. *Proposta:* en català, com diu la norma del projecte, i sense accents perquè siguin fàcils d'escriure.
