@@ -1,6 +1,6 @@
 # Arquitectura de la versió 2
 
-Espígol porta els doblers dels ajuts anuals de la Cooperativa d'Estellencs: què vol comprar cada soci, què avança, quina part paga l'ajut i què se li torna. Aquest document explica **com està fet per dins**: quines peces té, qui parla amb qui i què no pot fer cadascuna. Què ha de fer i en quin ordre és al [pla (#8)](https://github.com/pjover/espigol/issues/8), i les regles, a la [comparació amb la v1](../dissenys/261227%20Comparació%20de%20l'esquema%20amb%20la%20v1.md).
+Espígol porta els doblers dels ajuts anuals de la Cooperativa d'Estellencs: què vol comprar cada soci, què avança, quina part paga l'ajut i què se li torna. Aquest document explica **com està fet per dins**: quines peces té, qui parla amb qui i què no pot fer cadascuna. Què ha de fer i en quin ordre és al [pla (#8)](https://github.com/pjover/espigol/issues/8), i les regles, a la [comparació amb la v1](261227%20Comparació%20de%20l'esquema%20amb%20la%20v1.md).
 
 Es farà en **Rust**. Abans volíem fer-lo en Rattle, un llenguatge experimental que permet *demostrar* que un càlcul compleix les seves regles. El deixam fins que la v2 estigui completa del tot; mentrestant, el llenguatge i la manera de connectar-lo amb Rust maduraran.
 
@@ -171,7 +171,7 @@ En lloc seu, **la web no es pot quedar enrere**, com va passar a la v1:
 
 ### 7. Llibreries
 
-**Decidit, menys el PDF.** Versions mirades el 28 de desembre de 2026.
+**Decidit.** Versions mirades el 28 de desembre de 2026.
 
 | Per a | Triada | Alternativa, i per què no |
 |---|---|---|
@@ -181,7 +181,9 @@ En lloc seu, **la web no es pot quedar enrere**, com va passar a la v1:
 | Web | `axum` 0.8 i plantilles `askama` 0.16 | `leptos` 0.8 (decisió 2) |
 | Doblers | `rust_decimal` 1.43 | Cèntims en enters: més simple, però els tants per cent i l'IVA necessiten decimals |
 | Descriure les dades del catàleg | `schemars` 1.2 | No n'hem mirat cap altra |
-| PDF | Per decidir amb una prova petita: `typst` 0.15 o `krilla` 0.8 | |
+| PDF | `typst` 0.15 | `krilla` 0.8, que Typst fa servir per dins: s'hauria de dibuixar cada text i cada línia a mà |
+
+**Els informes són dades.** Es calculen un sol cop, i d'aquí en surten el Markdown, la web i el PDF. No es fa el PDF a partir del Markdown perquè els imports hi serien només text, i els documents del Consorci tenen caselles i signatures.
 
 El domini i el catàleg fan una cosa darrere l'altra. La web i el MCP poden atendre unes peticions mentre n'esperen d'altres, i per això criden el catàleg en un fil a part: fer un PDF no ha d'aturar els altres.
 
@@ -291,5 +293,4 @@ Rattle demostrava que una regla es compleix **sempre**. Rust no ho fa. El que m�
 | Què | Abans de |
 |---|---|
 | On es desplega i qui se'n cuida. El detall no va en aquest repositori | Obrir als socis |
-| El generador de PDF, amb una prova petita | El primer document en PDF |
 | Una llista de missatges pendents, per tornar a enviar els que fallin | Enviar reclamacions |
