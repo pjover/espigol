@@ -1,6 +1,6 @@
 # Pla de la versió 2
 
-Què farem a la versió 2 d'Espígol i en quin ordre. El detall de cada decisió és a la [comparació amb la v1](../dissenys/261227%20Comparació%20de%20l'esquema%20amb%20la%20v1.md).
+Què farem a la versió 2 d'Espígol i en quin ordre. El detall de cada decisió és a la [comparació amb la v1](261227%20Comparació%20de%20l'esquema%20amb%20la%20v1.md).
 
 **Marques:** ➕ ho hem afegit nosaltres, no era a l'esquema inicial. ✏️ ho ha de completar en Pere.
 
