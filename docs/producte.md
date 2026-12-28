@@ -114,5 +114,5 @@ Control agronòmic, crèdit extraordinari, registre d'hores, albarans d'oli i po
 
 ## D'on surt
 
-- El [pla (#8)](https://github.com/pjover/espigol/issues/8): en quin ordre es farà.
+- El [pla](dissenys/261227%20Pla%20de%20la%20versió%202.md): en quin ordre es farà.
 - [Comparació de l'esquema amb la v1](dissenys/261227%20Comparació%20de%20l'esquema%20amb%20la%20v1.md): el perquè de cada decisió, les regles de càlcul de la v1 i què demana el BOIB.

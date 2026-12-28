@@ -1,6 +1,6 @@
 # Arquitectura: com està fet Espígol
 
-Com s'organitza la versió 2 per dins, tal com està decidit avui. Què ha de fer el programa és a [producte.md](producte.md). Per què es va triar cada cosa, i què es va descartar, és al tiquet [#16](https://github.com/pjover/espigol/issues/16).
+Com s'organitza la versió 2 per dins, tal com està decidit avui. Què ha de fer el programa és a [producte.md](producte.md). Per què es va triar cada cosa, i què es va descartar, és al [disseny del 28 de desembre](dissenys/261228%20Arquitectura%20de%20la%20versió%202.md).
 
 Encara no hi ha codi.
 
@@ -96,6 +96,13 @@ Les fletxes seguides volen dir «crida». Les de punts, «s'endolla a».
 - **Un canvi de doblers no es confirma al xat,** sinó amb un enllaç a la pàgina ja emplenada. Què ho és, es diu a [producte.md](producte.md#paraules).
 - **WhatsApp fa servir l'API oficial,** amb un número només per al programa. Es comprova que cada avís vengui de Meta i que no sigui repetit.
 
+## Informes
+
+Cada informe es calcula un sol cop, com a **dades**: títols, files i totals. D'aquí en surten el Markdown, la web i el PDF, i per això els números sempre coincideixen.
+
+- El **Markdown** es fa primer, amb cada càlcul. Serveix per comprovar-lo.
+- El **PDF** es fa amb Typst i una plantilla. Els primers seran els documents del Consorci.
+
 ## Llibreries
 
 | Per a | Triada |
@@ -105,6 +112,7 @@ Les fletxes seguides volen dir «crida». Les de punts, «s'endolla a».
 | MCP | `rmcp` |
 | Web | `axum` i plantilles `askama` |
 | Doblers | `rust_decimal`. Mai coma flotant: no pot desar 0,10 exacte, i els cèntims ballarien |
+| PDF | `typst` |
 | Descriure les dades del catàleg | `schemars` |
 | Proves de regles | `proptest` |
 
@@ -123,5 +131,4 @@ Rattle permet *demostrar* que un càlcul compleix les seves regles. El deixam fi
 | Què | Abans de |
 |---|---|
 | On es desplega i qui se'n cuida. El detall no va en aquest repositori | Obrir als socis |
-| Com es fan els informes i els PDF. *Proposta:* cada informe es calcula un sol cop, com a dades, i d'aquí en surten el Markdown, la web i el PDF. El PDF, amb Typst | El primer document en PDF |
 | Una llista de missatges pendents, per tornar a enviar els que fallin | Enviar reclamacions |
