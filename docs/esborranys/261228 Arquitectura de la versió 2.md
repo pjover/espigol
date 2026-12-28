@@ -6,7 +6,7 @@ Com s'organitza el programa: quines peces té, qui parla amb qui i què no pot f
 
 ## En poques paraules
 
-1. **Al centre hi ha un catàleg d'operacions.** La CLI, el MCP, la web i, més endavant, el WhatsApp són portes iguals cap al mateix lloc.
+1. **Al centre hi ha un catàleg d'operacions.** La CLI, el MCP, la web i el WhatsApp són portes iguals cap al mateix lloc.
 2. **La web va dins el mateix programa**, fa servir el catàleg directament i és completa des del primer dia.
 3. **Els càlculs són funcions pures:** reben les dades d'un any i tornen un resultat, sense tocar mai on es desen.
 
@@ -68,7 +68,7 @@ flowchart TD
   C[CLI] --> K
   M[MCP] --> K
   W[Web] --> K
-  X[WhatsApp, més endavant] -.-> K
+  X[WhatsApp] --> K
   K["Catàleg d'operacions<br/>permisos, interruptors, simulació, registre"] --> D["Domini<br/>càlculs purs"]
   K --> P["Ports"]
   S[Magatzem de dades] -.implementa.-> P
@@ -84,7 +84,7 @@ flowchart TD
 | `espigol-domini` | Socis, previsions, doblers i tots els càlculs | De ningú, només de llibreries petites com la dels decimals |
 | `espigol-operacions` | El catàleg i els ports | Del domini |
 | `espigol-adaptadors` | Magatzem de dades, PDF, correu, WhatsApp, fitxers | De les operacions i el domini |
-| `espigol` | L'executable: CLI, MCP, web i, més endavant, l'entrada de WhatsApp. Aquí s'ajunten les peces | De tots |
+| `espigol` | L'executable: CLI, MCP, web i l'entrada de WhatsApp. Aquí s'ajunten les peces | De tots |
 
 Si algú intenta fer servir la base de dades des del domini, **no compila**. No cal vigilar-ho.
 
@@ -161,8 +161,8 @@ Posar ports per tot «per si de cas» fa el codi més mal de seguir i no protege
 
 **Decidit: no n'hi ha.** En lloc seu, **la web és completa des del primer moment**, perquè no quedi enrere com a la v1.
 
-- **Tota operació té interfície web.** Una prova automàtica compara el catàleg amb la web, i falla si a una operació li falta la pàgina. No hi ha excepcions.
-- **Una funció no està acabada fins que té càlcul, informe, ordre i pàgina web.** Dins cada funció, primer es fa el càlcul i al final la pàgina.
+- **Tota operació té interfície web.** Una prova automàtica compara el catàleg amb la web, i falla si a una operació li falta la pàgina. No hi ha excepcions. Les operacions que fan els socis, a més, han de tenir WhatsApp, i es comprova igual.
+- **Una operació no està acabada fins que els socis la poden fer servir:** càlcul, informe, ordre, pàgina web, WhatsApp si és de soci, desplegada i provada. Primer es fa el càlcul i després les portes.
 
 ### 7. Llibreries
 
@@ -234,8 +234,10 @@ Exemple. Un soci envia un PDF amb el text `CP27001`. El programa reconeix el soc
 
 - Quan el soci escriu, durant 24 hores se li pot contestar amb text lliure. Fora d'aquestes hores, només amb plantilles aprovades.
 - Es paga per missatge, i les tarifes canvien sovint.
-- El programa ha de poder rebre avisos des d'Internet. Per tant, va lligat a obrir la web als socis, no abans.
+- El programa ha de poder rebre avisos des d'Internet. Per tant, ha de ser desplegat, igual que la web per als socis.
 - Sembla que un número es pot fer servir alhora a l'aplicació WhatsApp Business i a l'API, però amb condicions, i potser a través d'un proveïdor. **S'ha de comprovar abans de tocar el número que ja es fa servir.**
+
+**Es fa en paral·lel a la web, operació per operació.** L'ordre és al pla (#8).
 
 *Proposta de regles,* per parlar-ne:
 
@@ -257,9 +259,10 @@ Rattle demostrava que una regla es compleix **sempre**. Rust no ho fa. El que m�
 - **El catàleg s'ha de fer bé a la primera.** Tot hi passa. Per això la primera operació hauria de travessar totes les capes, de la CLI a la base de dades, abans de fer-ne més.
 - **Un sol programa vol dir que si cau, cau tot.** Per a una cooperativa petita és acceptable.
 - **HTML senzill pot quedar curt** en alguna pantalla. S'hi pot afegir JavaScript només allà.
-- **Fer la web des del principi alenteix les primeres funcions.** A canvi, es descobreix aviat si al catàleg li falta alguna cosa.
+- **Fer la web i el WhatsApp des del principi alenteix les primeres operacions.** A canvi, els socis les proven de seguida.
+- **El WhatsApp depèn dels permisos de Meta.** S'han de demanar aviat, perquè no controlam quant tarden.
 - **El WhatsApp identifica pel telèfon.** Qui tengui el mòbil d'un soci es pot fer passar per ell. Per això les accions importants es confirmen i les factures es revisen.
-- **Entrar a la web s'ha de resoldre abans.** Mentre només la faci servir l'administrador des del seu ordinador no fa falta; abans d'obrir-la als socis, sí.
+- **Entrar a la web s'ha de resoldre abans.** L'alta de previsions és la primera operació que faran els socis, i per tant l'entrada, les còpies de seguretat i el desplegament van davant de tot.
 
 ## Què canviarà a la resta del projecte
 
@@ -267,12 +270,13 @@ Rattle demostrava que una regla es compleix **sempre**. Rust no ho fa. El que m�
 |---|---|
 | README i `CLAUDE.md` | Rust en lloc de Rattle |
 | Pla de la versió 2 (#8) | «La demostram» passa a ser «la provam amb milers de casos» |
-| Pla de la versió 2 (#8) | La web deixa de ser a l'etapa 3 i es fa amb cada funció. El magatzem també va al principi |
-| «Primer la lògica, sense pantalles» (`CLAUDE.md` i README) | Passa a ser: dins cada funció, primer el càlcul i després la pàgina |
+| Pla de la versió 2 (#8) | L'ordre segueix l'exercici del 2027, i cada operació surt sencera, amb web i WhatsApp |
+| «Primer la lògica, sense pantalles» (`CLAUDE.md` i README) | Passa a ser: dins cada operació, primer el càlcul i després les portes |
 | #4, compilador de Rattle | Es tanca: ja no fa falta |
 | #6, com es parlen Rattle i Rust | Es tanca: ja no fa falta |
 | #5, compilar i instal·lar | Es manté, en Rust, i ja no depèn del #4 |
 
-## Què queda per més endavant
+## Què queda per confirmar
 
-Del WhatsApp: comprovar si el número actual serveix, quines accions s'hi podran fer i les regles proposades a la decisió 9. No atura res: el catàleg ja està pensat perquè s'hi pugui afegir una porta.
+- Del WhatsApp: si el número actual serveix, i les regles proposades a la decisió 9.
+- El generador de PDF, amb una prova petita.
