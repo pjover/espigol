@@ -52,4 +52,6 @@ La norma val també per als noms de branca, els missatges de commit i els coment
 
 **Abans de pujar res o d'escriure un tiquet**, repassa'l amb aquesta llista. Si dubtes, no ho posis i demana-ho a en Pere.
 
+Un control automàtic (`eines/privacitat/`) atura les pujades i els tiquets que continguin res d'això, però no ho veu tot. Si s'atura, canvia el text: no te'l saltis mai. Si diu que no està instal·lat, executa `python3 eines/privacitat/control.py instala`.
+
 **Si s'hi escapa alguna cosa**, editar no basta: git i GitHub guarden les versions antigues. Avisa en Pere de seguida, canvia la clau si n'era una, i proposa-li refer l'historial o esborrar el tiquet. No ho facis sense el seu sí.
