@@ -10,7 +10,7 @@ Espígol segueix els doblers d'un ajut de punta a punta:
 
 > **previsió** (què es vol comprar) → **sol·licitud** al Consorci, que dona l'ajut → **factura** pagada → **ajut** concedit → **devolució** al soci que havia avançat els doblers
 
-**L'exercici del 2027 es fa amb la v2 des del començament.** Avançam al ritme de l'any: cada operació ha d'estar a punt quan els socis la necessitin. Al final de l'exercici, tot està fet, desplegat i provat.
+**L'exercici del 2027 es fa amb la v2 des del començament.** Cada lliurament s'obre als socis quan està fet i provat, sense una data fixada. L'única que ve de fora és la de la sol·licitud (lliurament 5). Al final de l'exercici, tot està fet, desplegat i provat.
 
 ## Com ho farem
 
@@ -53,16 +53,9 @@ El mínim perquè un soci pugui entrar amb seguretat. Els socis encara no hi veu
 
 **Regla:** cap combinació absurda d'interruptors.
 
-### 3. Factures
+### 3. Finançament
 
-| Qui | Què pot fer |
-|---|---|
-| **Soci** (web i WhatsApp) | Enviar la factura en PDF amb el CP. Veure si ja està revisada |
-| Administrador | Revisar-la, apuntar-ne els pagaments i repartir-la entre diverses previsions |
-
-**Regla:** les parts d'una factura no passen del seu total.
-
-### 4. Finançament
+Va abans que les factures: els socis posen els doblers abans que n'arribi cap.
 
 | Qui | Què pot fer |
 |---|---|
@@ -70,6 +63,15 @@ El mínim perquè un soci pugui entrar amb seguretat. Els socis encara no hi veu
 | Administrador | Posar els saldos inicials, apuntar ingressos i enviar reclamacions |
 
 **Regla:** deute = el que li toca − el que ha pagat.
+
+### 4. Factures
+
+| Qui | Què pot fer |
+|---|---|
+| **Soci** (web i WhatsApp) | Enviar la factura en PDF amb el CP. Veure si ja està revisada |
+| Administrador | Revisar-la, apuntar-ne els pagaments i repartir-la entre diverses previsions |
+
+**Regla:** les parts d'una factura no passen del seu total.
 
 ### 5. Sol·licitud de l'ajut
 
@@ -101,7 +103,7 @@ Depèn de quan surti la convocatòria al BOIB. El 2026 va ser el 6 d'octubre, i 
 ## Què pot sortir malament
 
 - **Si una operació no arriba a temps,** l'administrador la fa per al soci, o edita l'any en JSON. L'exercici no s'atura.
-- **Si Meta tarda,** *propòs* obrir la web i afegir-hi el WhatsApp quan arribi, en lloc de fer esperar els socis.
+- **Si Meta tarda,** podem obrir només amb la web i afegir-hi el WhatsApp quan arribi, o esperar-lo. Es decidirà arribat el moment.
 - **La v1 es queda per al 2025 i el 2026,** fins que aquests anys estiguin tancats. El 2027 només viu a la v2: mai el mateix any a dos llocs.
 
 ## Fora d'aquesta versió
@@ -110,10 +112,7 @@ Control agronòmic, crèdit extraordinari, registre d'hores, albarans d'oli i po
 
 ## ✏️ Per completar
 
-1. **Quan obrim les previsions del 2027 als socis?** És la data que marca tot el lliurament 1.
-2. **L'ordre dels lliuraments 3 i 4,** factures i finançament, és el que segueix l'any de veres?
-3. **Si el WhatsApp encara no està autoritzat,** obrim només amb la web? *Proposta:* sí.
-4. **Quins dos o tres socis** ho provarien primer? *No n'escriguem els noms aquí: el repositori és públic.*
-5. **Fons de maniobra.** El feim com un compte? Hi entra la reserva, el que els socis no demanen i el que es cancel·la; en surt el que autoritza el Consell Rector. *Proposta:* sí.
-6. **Taules de repartiment i tipus de despesa.** Fins quan es poden canviar? *Proposta:* fins que se sol·licita l'ajut.
-7. **Què hi falta?** Escriu aquí el que hi trobis a faltar: …
+1. **Quins dos o tres socis** ho provarien primer? *No n'escriguem els noms aquí: el repositori és públic.*
+2. **Fons de maniobra.** El feim com un compte? Hi entra la reserva, el que els socis no demanen i el que es cancel·la; en surt el que autoritza el Consell Rector. *Proposta:* sí.
+3. **Taules de repartiment i tipus de despesa.** Fins quan es poden canviar? *Proposta:* fins que se sol·licita l'ajut.
+4. **Què hi falta?** Escriu aquí el que hi trobis a faltar: …
