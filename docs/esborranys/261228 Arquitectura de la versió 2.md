@@ -2,11 +2,11 @@
 
 Com s'organitza el programa: quines peces té, qui parla amb qui i què no pot fer cadascuna. Es farà en Rust; Rattle queda per a una altra ocasió.
 
-**Estat:** en Pere ha decidit gairebé tot el 28 de desembre de 2026. Només queda obert **on es desen les dades** (decisió 8) i un detall del WhatsApp (decisió 9).
+**Estat:** decidit per en Pere el 28 de desembre de 2026. Falta la revisió del «peix». Del WhatsApp n'està decidit el paper; el detall s'anirà pensant (decisió 9).
 
 ## En poques paraules
 
-1. **Al centre hi ha un catàleg d'operacions.** La CLI, el MCP i la web són tres portes iguals cap al mateix lloc.
+1. **Al centre hi ha un catàleg d'operacions.** La CLI, el MCP, la web i, més endavant, el WhatsApp són portes iguals cap al mateix lloc.
 2. **La web va dins el mateix programa**, fa servir el catàleg directament i és completa des del primer dia.
 3. **Els càlculs són funcions pures:** reben les dades d'un any i tornen un resultat, sense tocar mai on es desen.
 
@@ -68,12 +68,13 @@ flowchart TD
   C[CLI] --> K
   M[MCP] --> K
   W[Web] --> K
+  X[WhatsApp, més endavant] -.-> K
   K["Catàleg d'operacions<br/>permisos, interruptors, simulació, registre"] --> D["Domini<br/>càlculs purs"]
   K --> P["Ports"]
   S[Magatzem de dades] -.implementa.-> P
   F[PDF] -.implementa.-> P
   E[Correu] -.implementa.-> P
-  T[WhatsApp] -.implementa.-> P
+  T[Enviar WhatsApp] -.implementa.-> P
 ```
 
 **Quatre crates, un sol programa:**
@@ -83,13 +84,13 @@ flowchart TD
 | `espigol-domini` | Socis, previsions, doblers i tots els càlculs | De ningú, només de llibreries petites com la dels decimals |
 | `espigol-operacions` | El catàleg i els ports | Del domini |
 | `espigol-adaptadors` | Magatzem de dades, PDF, correu, WhatsApp, fitxers | De les operacions i el domini |
-| `espigol` | L'executable: CLI, MCP i web. Aquí s'ajunten les peces | De tots |
+| `espigol` | L'executable: CLI, MCP, web i, més endavant, l'entrada de WhatsApp. Aquí s'ajunten les peces | De tots |
 
 Si algú intenta fer servir la base de dades des del domini, **no compila**. No cal vigilar-ho.
 
 **El camí d'una operació**, per exemple crear una previsió, sigui des d'on sigui:
 
-1. La porta (CLI, MCP o web) identifica qui ho demana i prepara les dades.
+1. La porta (CLI, MCP, web o WhatsApp) identifica qui ho demana i prepara les dades.
 2. El catàleg mira si el seu rol ho permet i si els interruptors de l'any ho deixen fer.
 3. Carrega les dades de l'any pel port.
 4. El domini comprova les regles i calcula el resultat.
@@ -148,7 +149,7 @@ Només faria un port quan hi hagi **dues implementacions de veres**, encara que 
 
 | Port | De veres | Per a proves |
 |---|---|---|
-| Magatzem | El que surti de la decisió 8 | En memòria |
+| Magatzem | SQLite (decisió 8) | En memòria |
 | Rellotge | L'hora del sistema | Una hora fixa |
 | Missatger | Correu i WhatsApp | Apuntar què s'hauria enviat |
 | Generador de PDF | La llibreria triada | Només el text |
@@ -160,18 +161,16 @@ Posar ports per tot «per si de cas» fa el codi més mal de seguir i no protege
 
 **Decidit: no n'hi ha.** En lloc seu, **la web és completa des del primer moment**, perquè no quedi enrere com a la v1.
 
-Perquè no depengui de la memòria de ningú, *propòs* dues regles:
-
+- **Tota operació té interfície web.** Una prova automàtica compara el catàleg amb la web, i falla si a una operació li falta la pàgina. No hi ha excepcions.
 - **Una funció no està acabada fins que té càlcul, informe, ordre i pàgina web.** Dins cada funció, primer es fa el càlcul i al final la pàgina.
-- **Una prova automàtica compara el catàleg amb la web.** Si una operació no té pàgina, la prova falla. Si no n'ha de tenir, s'ha d'escriure el motiu en una llista.
 
 ### 7. Llibreries
 
-**Decidit,** tret de la base de dades (decisió 8). Versions mirades el 28 de desembre de 2026.
+**Decidit.** Versions mirades el 28 de desembre de 2026.
 
 | Per a | Proposta | Alternativa, i per què no |
 |---|---|---|
-| Magatzem | Per decidir. Si és SQLite, `rusqlite` 0.44 | |
+| Magatzem | **SQLite** amb `rusqlite` 0.44 (decisió 8) | |
 | CLI | `clap` 4.6 | |
 | MCP | `rmcp` 3.17 | |
 | Web | `axum` 0.8 i plantilles `askama` 0.16 | `leptos` 0.8 (decisió 2) |
@@ -181,7 +180,7 @@ Perquè no depengui de la memòria de ningú, *propòs* dues regles:
 
 El domini i el catàleg serien **síncrons** (fan una cosa darrere l'altra). Només la web i el MCP són asíncrons, a la vora.
 
-### 8. On es desen les dades? (oberta)
+### 8. On es desen les dades?
 
 En Pere es demana si cal una base de dades SQL, ja que els càlculs reben l'any sencer. **Té raó: no necessitam taules ni consultes SQL.** Un any és un document petit: a la v1, les previsions i les factures de tots els anys junts ocupen unes desenes de KB.
 
@@ -199,26 +198,51 @@ El que sí que necessitam és **desar bé**:
 | D. Base de dades documental (MongoDB o semblant) | Pensada per a documents | Un altre programa per instal·lar, vigilar i copiar. Massa per a aquesta mida |
 | E. S3 | Còpies fora de casa sense feina | Necessita Internet i un compte. No desa diversos documents de cop |
 
-**Proposta: C.** És la idea d'en Pere, documents en lloc de taules, damunt una peça que ja sap desar bé. Aniria així:
+**Decidit: SQLite, amb els anys com a documents JSON i taules normals per a la resta.**
 
-- Documents: un per any i un per als socis i les finques. A part, el registre de canvis i els informes desats.
-- Cada document duu la **versió del seu format**, per poder llegir els anys vells quan el programa canviï.
-- `espigol any exporta` i `espigol any importa` treuen i posen un any en **JSON**. Serveix per mirar-lo, per a les proves i per portar-hi les dades de la v1.
-- Factures i fotos van a una carpeta, no dins el JSON. **S3 pot ser un bon lloc per a les còpies de seguretat**, més endavant.
+| Què | Com es desa |
+|---|---|
+| Cada any: previsions, factures, pagaments, ajut, configuració | Un document JSON, amb un número de versió |
+| Socis, finques i altres entitats que no són de cap any | Taules normals |
+| Registre de canvis i informes desats | Taules normals |
+| Factures en PDF i fotos | Una carpeta, no dins la base de dades |
 
-**Quan triaria la B:** si poder obrir i tocar les dades a mà amb un editor és més important que la feina de programar els torns. Com que tot passa pel port, canviar de B a C, o a l'inrevés, no toca cap càlcul.
+- **L'any anomena els socis pel seu codi** i guarda qui era productor a principis d'any. Així, si després un soci es dona de baixa, els números d'aquell any no canvien.
+- **Cada document duu la versió del seu format**, per poder llegir els anys vells quan el programa canviï.
+- Les còpies de seguretat a S3 es poden mirar més endavant.
+
+**Editar un any amb un editor de text.** `espigol any exporta` treu l'any sencer en JSON, i `espigol any importa` el torna a posar. En importar:
+
+1. Es comproven les mateixes regles que en qualsevol altre canvi. Si alguna no es compleix, no es desa res i es diu quina.
+2. Si algú ha canviat l'any després d'exportar-lo, s'atura, per no esborrar-li la feina.
+3. Primer ensenya què canviarà. Només es desa si es confirma, i queda al registre.
+
+També serveix per a les proves i per portar-hi les dades de la v1.
 
 ### 9. WhatsApp
 
-**Decidit:** hi haurà un adaptador de WhatsApp, a més del correu. El programa demana «avisa aquest soci», i l'adaptador ho envia per on toqui.
+**Decidit:** és un canal de comunicació amb els socis, alternatiu a la web i més pràctic que el correu. Fa dues feines:
 
-| Manera | Com va | Pega |
+| Feina | Exemples | Quina peça és |
 |---|---|---|
-| **Enllaç preparat** | El programa escriu el missatge i dona un enllaç. L'administrador hi pitja, s'obre el seu WhatsApp i l'envia | S'han d'enviar un a un |
-| API oficial de WhatsApp | El programa els envia tot sol | Cal un compte d'empresa i plantilles de missatge aprovades per Meta. Es paga per missatge |
-| Llibreries no oficials | Automàtic i sense pagar | Poden fer que WhatsApp bloquegi el número. **Descartades** |
+| **Enviar** | L'enllaç per entrar a la web, un document | Un adaptador, com el correu |
+| **Rebre** | Una factura en PDF amb el CP al text; «sí, vull fer aquesta inversió» | **Una porta més**, com la web: crida el catàleg i no té regles pròpies |
 
-*Proposta:* començar amb l'enllaç, que no costa res i no dona les dades a cap servei nou, i passar a l'API si enviar-los a mà es fa pesat.
+Exemple. Un soci envia un PDF amb el text `CP27001`. El programa reconeix el soci pel telèfon, mira que la previsió sigui seva, desa el fitxer i contesta: «He rebut la factura per a CP27001. És correcte?». La factura queda **pendent de revisar**, com les de la web.
+
+**Això demana l'API oficial.** Un enllaç preparat no pot rebre res, i les llibreries no oficials poden fer que bloquegin el número. Què en sabem, mirat el 28 de desembre de 2026:
+
+- Quan el soci escriu, durant 24 hores se li pot contestar amb text lliure. Fora d'aquestes hores, només amb plantilles aprovades.
+- Es paga per missatge, i les tarifes canvien sovint.
+- El programa ha de poder rebre avisos des d'Internet. Per tant, va lligat a obrir la web als socis, no abans.
+- Sembla que un número es pot fer servir alhora a l'aplicació WhatsApp Business i a l'API, però amb condicions, i potser a través d'un proveïdor. **S'ha de comprovar abans de tocar el número que ja es fa servir.**
+
+*Proposta de regles,* per parlar-ne:
+
+- **L'enllaç per entrar** caduca de pressa i només serveix un cop. El més senzill és que el soci escrigui «entrar» i el programa li contesti: no cal plantilla.
+- **El que compromet doblers es confirma** repetint l'import i el CP abans de desar-ho.
+- **Un telèfon que no és de cap soci productor** no rep cap dada.
+- **Els missatges passen per Meta.** Cada soci ha de dir que sí abans, i qui no vulgui ha de poder fer-ho tot per la web.
 
 ## El que perdem en deixar Rattle, i com ho suplim
 
@@ -234,6 +258,7 @@ Rattle demostrava que una regla es compleix **sempre**. Rust no ho fa. El que m�
 - **Un sol programa vol dir que si cau, cau tot.** Per a una cooperativa petita és acceptable.
 - **HTML senzill pot quedar curt** en alguna pantalla. S'hi pot afegir JavaScript només allà.
 - **Fer la web des del principi alenteix les primeres funcions.** A canvi, es descobreix aviat si al catàleg li falta alguna cosa.
+- **El WhatsApp identifica pel telèfon.** Qui tengui el mòbil d'un soci es pot fer passar per ell. Per això les accions importants es confirmen i les factures es revisen.
 - **Entrar a la web s'ha de resoldre abans.** Mentre només la faci servir l'administrador des del seu ordinador no fa falta; abans d'obrir-la als socis, sí.
 
 ## Què canviarà a la resta del projecte
@@ -248,11 +273,6 @@ Rattle demostrava que una regla es compleix **sempre**. Rust no ho fa. El que m�
 | #6, com es parlen Rattle i Rust | Es tanca: ja no fa falta |
 | #5, compilar i instal·lar | Es manté, en Rust, i ja no depèn del #4 |
 
-## Preguntes que queden
+## Què queda per més endavant
 
-1. **On es desen les dades:** calaix de documents (C) o fitxers JSON (B)? *Proposta:* C.
-2. **Vols poder obrir i tocar les dades a mà**, o basta poder-les treure en JSON? És el que més decideix la pregunta 1.
-3. **WhatsApp:** per a quins avisos? Començam amb l'enllaç preparat? *Proposta:* sí.
-4. **Les dues regles perquè la web no quedi enrere** (decisió 6): hi estàs d'acord? *Proposta:* sí.
-
-Ja contestades: web dins el programa, sense API, sense pantalla de terminal, càlculs amb l'any sencer, i ordres en català sense accents.
+Del WhatsApp: comprovar si el número actual serveix, quines accions s'hi podran fer i les regles proposades a la decisió 9. No atura res: el catàleg ja està pensat perquè s'hi pugui afegir una porta.
