@@ -2,7 +2,7 @@
 
 Espígol porta els doblers dels ajuts anuals de la Cooperativa d'Estellencs: què vol comprar cada soci, què avança, quina part paga l'ajut i què se li torna. Aquest document explica **com està fet per dins**: quines peces té, qui parla amb qui i què no pot fer cadascuna. Què ha de fer i en quin ordre és al [pla (#8)](https://github.com/pjover/espigol/issues/8), i les regles, a la [comparació amb la v1](../dissenys/261227%20Comparació%20de%20l'esquema%20amb%20la%20v1.md).
 
-Es farà en **Rust**. Abans volíem fer-lo en Rattle, un llenguatge experimental que permet *demostrar* que un càlcul compleix les seves regles. Queda per a una altra ocasió.
+Es farà en **Rust**. Abans volíem fer-lo en Rattle, un llenguatge experimental que permet *demostrar* que un càlcul compleix les seves regles. El deixam fins que la v2 estigui completa del tot; mentrestant, el llenguatge i la manera de connectar-lo amb Rust maduraran.
 
 **Estat:** decidit per en Pere el 28 de desembre de 2026 i revisat per lectors que no coneixien el projecte. El que falta és a «Què queda per confirmar».
 
@@ -34,45 +34,6 @@ Es farà en **Rust**. Abans volíem fer-lo en Rattle, un llenguatge experimental
 | Previsió i CP | Una despesa que es vol fer durant l'any, i el seu codi (`CP27001`) |
 | Interruptor de l'any | El que l'any permet fer en cada moment, com crear previsions o afegir factures |
 | Rol | Què pot fer cadascú: soci productor, comú, secció, Tresorer o administrador |
-
-## D'on partim
-
-### La primera idea d'en Pere
-
-Tot havia de passar per una API HTTP. Les decisions 1, 2 i 3 ho van canviar.
-
-```mermaid
-flowchart TD
-  W[Web] --> H[Endpoints HTTP/REST]
-  H --> L[Capa lògica amb ordres CLI]
-  M[MCP] --> L
-  L --> P[Ports] --> A[Base de dades, PDF, correu]
-```
-
-### EspiRust
-
-Va ser un primer intent de fer la versió nova en Rust. Només en van quedar els documents: de codi hi ha tres línies. Plantejava un programa central amb API JSON, una web amb Leptos i una pantalla de terminal, i sis crates més dues aplicacions.
-
-| Idea | Què en feim |
-|---|---|
-| Regles de negoci en un sol lloc, separades de qualsevol pantalla | **La mantenim** |
-| Tot canvi és una ordre amb dades definides | **La mantenim**, en forma de catàleg |
-| El compilador vigila que cap peça en cridi una que no toca | **La mantenim**, amb menys crates |
-| El MCP, potser més endavant | **Al revés:** des del primer dia |
-| Web amb Leptos, que s'executa també dins el navegador | **No la feim** (decisió 2) |
-| Pantalla de terminal connectada per l'API | **No la feim** (decisió 6) |
-
-Un detall important: **a EspiRust la web no passava per l'API**. Cridava el motor directament, i només la pantalla de terminal feia servir l'API.
-
-### La v1
-
-La v1 ja té un catàleg de 78 operacions, i d'aquí surten soles la CLI, el MCP i la documentació. És la part que convé copiar. També ensenya què passa quan una porta se'l salta:
-
-- **La web no fa servir el catàleg.** Té el seu camí propi cap a la lògica, i per tant no passa per les regles del catàleg, com la simulació o la confirmació. El catàleg preveu el rol de soci, però cap operació no l'usa.
-- **La pantalla de terminal se'l salta sovint.** És la peça més grossa del programa: unes 8.200 línies de 32.800, una quarta part.
-- **La simulació copia tota la base de dades** en un fitxer a part cada vegada.
-
-La lliçó: el catàleg només serveix si **no hi ha cap altra porta**.
 
 ## Com queda
 
@@ -112,10 +73,10 @@ Si el domini intenta fer servir la base de dades, o una pàgina web intenta bota
 
 | Porta | Com s'identifica | Què pot fer |
 |---|---|---|
-| Web | Un enllaç d'un sol ús, per correu o WhatsApp | El que digui el seu rol |
+| Web | Un enllaç d'un sol ús, per correu o WhatsApp. La sessió dura 7 dies | El que digui el seu rol |
 | WhatsApp | El telèfon de la fitxa. Cada telèfon és d'un sol soci | El que digui el seu rol |
 | CLI | Qui té accés a la màquina | Administrador |
-| MCP | Un usuari propi, que al registre surt com a «agent» | Consultar i preparar canvis. **El que toca doblers només ho simula:** ho executa una persona |
+| MCP | Un usuari propi, que al registre surt com a «agent» | Consultar i preparar canvis. **El que toca doblers només ho simula:** ho executa una persona. No veu mai cap NIF, telèfon ni adreça |
 
 **El camí d'una operació**, per exemple crear una previsió, sigui des d'on sigui:
 
@@ -140,7 +101,7 @@ Els passos 3 a 6 van dins **una sola transacció**.
 |---|---|---|
 | A. Les ordres CLI, i els altres les criden | Es comença de pressa | L'HTTP i el MCP haurien d'escriure i llegir text de terminal. Es perden els tipus i els errors clars |
 | **B. Un catàleg d'operacions amb tipus** | Cada operació s'escriu un cop. La v1 demostra que funciona | S'ha de construir abans de la primera ordre |
-| C. Una sola llista tancada d'ordres (un `enum`), com EspiRust | El compilador avisa si en falta cap | Amb 78 operacions, el fitxer central creix amb cada canvi |
+| C. Una sola llista tancada d'ordres (un `enum`), com es plantejava a EspiRust, l'intent anterior | El compilador avisa si en falta cap | Amb 78 operacions, el fitxer central creix amb cada canvi |
 
 **Decidit: B.** La CLI és una porta més, no el centre.
 
@@ -148,7 +109,7 @@ Els passos 3 a 6 van dins **una sola transacció**.
 
 | Opció | A favor | En contra |
 |---|---|---|
-| A. Web al navegador que ataca l'API HTTP (camí d'en Pere) | Separació total. L'API es prova cada dia. Hi podria haver una app de mòbil | Dues aplicacions per fer, compilar i mantenir al mateix temps. Entrada, errors i formularis es fan dues vegades |
+| A. Web al navegador que ataca l'API HTTP (la primera idea) | Separació total. L'API es prova cada dia. Hi podria haver una app de mòbil | Dues aplicacions per fer, compilar i mantenir al mateix temps. Entrada, errors i formularis es fan dues vegades |
 | **B. Pàgines HTML fetes dins el mateix programa, damunt el catàleg** | Una sola peça. Molt poc JavaScript. Va bé per a formularis i taules | Menys vistosa. Si algun dia hi ha una app, caldrà obrir l'API |
 | C. Leptos, com a EspiRust | Tot en Rust i molt interactiva | Es compila dues vegades. Encara no ha arribat a la versió 1.0 |
 | D. Pàgines HTML en un programa a part que crida l'API | Separació total sense JavaScript | Un salt de xarxa més i dos programes, sense guanyar-hi res |
@@ -303,7 +264,7 @@ Rattle demostrava que una regla es compleix **sempre**. Rust no ho fa. El que m�
 - **Proves de propietats** (`proptest`): per a cada regla del pla, com «les parts sumen exactament el total», l'ordinador inventa milers de casos i cerca el que falla. No és una demostració.
 - **Comparació amb la v1:** els números del 2025 i del 2026.
 - **Exemples fets a mà i aprovats per en Pere,** per a tot el que la v1 no fa: màxim per soci, fons de maniobra, segona volta i saldos inicials. El primer pot ser el de la comparació.
-- **La porta queda oberta.** Com que el domini queda encapsulat, en el futur es podria fer amb Rattle sense tocar la resta. Per això no ha de dependre mai de cap adaptador.
+- **La porta queda oberta.** Com que el domini queda encapsulat, quan la v2 estigui completa es podrà fer amb Rattle sense tocar la resta. Per això no ha de dependre mai de cap adaptador.
 
 ## Punts febles
 
@@ -330,7 +291,5 @@ Rattle demostrava que una regla es compleix **sempre**. Rust no ho fa. El que m�
 | Què | Abans de |
 |---|---|
 | On es desplega i qui se'n cuida. El detall no va en aquest repositori | Obrir als socis |
-| Quant dura la sessió a la web. *Proposta:* trenta dies al mateix aparell | Obrir als socis |
-| Quines dades personals pot veure un agent pel MCP. *Proposta:* cap NIF, telèfon ni adreça | Fer servir el MCP amb dades reals |
 | El generador de PDF, amb una prova petita | El primer document en PDF |
 | Una llista de missatges pendents, per tornar a enviar els que fallin | Enviar reclamacions |
