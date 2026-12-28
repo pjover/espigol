@@ -27,7 +27,7 @@ Espígol segueix els doblers d'un ajut de punta a punta:
 
 El mínim perquè un soci pugui entrar amb seguretat. Els socis encara no hi veuen res.
 
-- ➕ **Demanar els permisos de WhatsApp** i comprovar si serveix el número actual. És el primer que s'ha de fer, perquè depèn de Meta i no controlam quant tarda.
+- ➕ **Demanar els permisos de WhatsApp,** amb un número nou només per al programa. És el primer que s'ha de fer, perquè depèn de Meta i no controlam quant tarda.
 - ➕ **Compilar, provar i desplegar** amb poques ordres (#5).
 - ➕ **Una operació petita que travessi totes les capes:** del càlcul a la base de dades, la web i el WhatsApp.
 - **Socis i entrada:** cada soci productor hi entra amb un enllaç d'un sol ús.
