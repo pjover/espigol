@@ -114,14 +114,25 @@ fn a_la_terminal_un_soci_es_pot_dir_pel_numero_o_per_l_alies() {
 }
 
 #[test]
-fn nomes_l_administrador_toca_les_fitxes() {
+fn nomes_l_administrador_toca_les_fitxes_i_el_tresorer_les_mira() {
     let (c, magatzem) = amb_dos_socis();
     let abans = magatzem.registre().len();
     let tresorer = persona("Tomeu", Rol::Tresorer);
-    for qui in [productor("Biel"), tresorer, Qui::Agent] {
+    let mirar = ["soci.llista", "soci.mostra", "registre.mostra"];
+    for nom in mirar {
+        let entrada = if nom == "soci.llista" {
+            json!({})
+        } else {
+            json!({"soci": 2})
+        };
+        let r = c.executa(&tresorer, Porta::Web, nom, entrada, Mode::Simula);
+        assert!(r.is_ok(), "el Tresorer no ha pogut fer {nom}");
+    }
+    for qui in [productor("Biel"), tresorer.clone(), Qui::Agent] {
         for d in Cataleg::totes()
             .iter()
-            .filter(|d| d.nom.starts_with("soci."))
+            .filter(|d| d.nom.starts_with("soci.") || d.nom == "registre.mostra")
+            .filter(|d| qui != tresorer || !mirar.contains(&d.nom))
         {
             for mode in [Mode::Simula, Mode::Desa] {
                 let resultat = c.executa(&qui, Porta::Web, d.nom, json!({"soci": 2}), mode);
@@ -161,7 +172,7 @@ fn nomes_mostrar_la_fitxa_ensenya_les_dades_personals() {
 }
 
 #[test]
-fn el_registre_diu_que_ha_canviat_i_mai_quin_valor() {
+fn el_registre_diu_que_hi_havia_abans_i_que_hi_ha_ara() {
     let (c, magatzem) = amb_dos_socis();
     let canvis = json!({"soci": 2, "nif": "00000000T", "mobil": "", "nom": "Biel"});
     fes(&c, "soci.canvia", canvis).unwrap();
@@ -182,8 +193,33 @@ fn el_registre_diu_que_ha_canviat_i_mai_quin_valor() {
     for a in &registre[1..] {
         assert_eq!(a.soci, Some((2, "Biel".into())));
         assert_eq!((a.qui.as_str(), a.qui_soci), ("Aina", Some(1)));
-        sense_dades_personals(&format!("{a:?} {}", a.entrada));
+        // Els valors només són a `valors`, que és d'on es poden esborrar.
+        sense_dades_personals(&format!("{a:?} {:?} {}", a.valors, a.entrada));
     }
+    let valors = |i: usize| -> Vec<_> {
+        let text = |t: &Option<String>| t.clone().unwrap_or_else(|| "buit".into());
+        let valors = registre[i].valors.iter();
+        valors
+            .map(|v| (v.camp.clone(), text(&v.abans), text(&v.ara), v.personal))
+            .collect()
+    };
+    let canvi = |camp: &str, abans: &str, ara: &str, personal| {
+        (camp.to_owned(), abans.to_owned(), ara.to_owned(), personal)
+    };
+    assert_eq!(valors(1).len(), 9);
+    assert!(valors(1).contains(&canvi("nif", "buit", NIF, true)));
+    assert_eq!(
+        valors(2),
+        [
+            canvi("nif", NIF, "00000000T", true),
+            canvi("mobil", "+34600111222", "buit", true),
+        ]
+    );
+    assert_eq!(valors(3), [canvi("rols", "buit", "Comú, Tresorer", false)]);
+    assert_eq!(
+        valors(4),
+        [canvi("rols", "Comú, Tresorer", "Tresorer", false)]
+    );
 }
 
 #[test]

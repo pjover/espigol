@@ -3,10 +3,10 @@ use std::borrow::Cow;
 use espigol_domini::{Any, Import, Limits, Rol};
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
-use crate::cataleg::{Apunt, Operacio};
-use crate::{Context, Error, Informe, Permis, Transaccio};
+use crate::cataleg::{Apunt, Apunta, Operacio};
+use crate::soci::NomCamp;
+use crate::{Context, Error, Informe, Permis, Transaccio, Valor};
 
 /// Com es descriu un import a l'esquema. El domini no sap res d'esquemes.
 struct EsquemaImport;
@@ -43,6 +43,10 @@ pub(crate) struct EntradaObre {
     inversio: Import,
 }
 
+pub(crate) const ANY: NomCamp = ("any", "Any");
+pub(crate) const CORRENT: NomCamp = ("corrent", "Despesa corrent");
+pub(crate) const INVERSIO: NomCamp = ("inversio", "Inversió");
+
 pub(crate) struct Obre;
 
 impl Operacio for Obre {
@@ -55,6 +59,22 @@ impl Operacio for Obre {
     const PERMIS: Permis = Permis::Nomes(&[Rol::Administrador]);
     const ESCRIU: bool = true;
     const PER_A_AGENTS: bool = true;
+    const APUNTA: Option<Apunta<Any>> = Some(|entrada, any| Apunt {
+        soci: None,
+        entrada: entrada.clone(),
+        valors: [
+            (ANY, any.numero().to_string()),
+            (CORRENT, any.limits().corrent.to_string()),
+            (INVERSIO, any.limits().inversio.to_string()),
+        ]
+        .map(|((camp, _), ara)| Valor {
+            camp: camp.to_owned(),
+            abans: None,
+            ara: Some(ara),
+            personal: false,
+        })
+        .into(),
+    });
 
     fn executa(_: &Context, t: &mut dyn Transaccio, e: EntradaObre) -> Result<Any, Error> {
         let limits = Limits {
@@ -74,13 +94,6 @@ impl Operacio for Obre {
 
     fn informe(any: &Any) -> Informe {
         informe(any)
-    }
-
-    fn apunt(entrada: &Value, _: &Any) -> Apunt {
-        Apunt {
-            soci: None,
-            entrada: entrada.clone(),
-        }
     }
 }
 

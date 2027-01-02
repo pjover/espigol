@@ -3,10 +3,9 @@
 
 use schemars::JsonSchema;
 use serde::Deserialize;
-use serde_json::Value;
 
 use crate::camps::llegeix;
-use crate::cataleg::{Apunt, Operacio};
+use crate::cataleg::{Apunta, Operacio};
 use crate::soci::{
     ALIES, CORREU, Canviada, Fitxa, LLINATGES, NIF, NOM, Vista, carrega, comprova_versio, desa,
     opcional, repetida, text,
@@ -79,6 +78,7 @@ impl Operacio for Canvia {
     const PERMIS: Permis = Permis::Tothom;
     const ESCRIU: bool = true;
     const PER_A_AGENTS: bool = false;
+    const APUNTA: Option<Apunta<Canviada>> = Some(|_, canviada| canviada.apunt());
 
     fn executa(c: &Context, t: &mut dyn Transaccio, e: EntradaCanvia) -> Result<Canviada, Error> {
         let vell = carrega(t, jo(c)?)?;
@@ -115,9 +115,5 @@ impl Operacio for Canvia {
 
     fn informe(sortida: &Canviada) -> Informe {
         sortida.informe()
-    }
-
-    fn apunt(_: &Value, sortida: &Canviada) -> Apunt {
-        sortida.apunt()
     }
 }

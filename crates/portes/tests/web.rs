@@ -545,3 +545,27 @@ async fn qui_diu_que_no_es_aquell_soci_gasta_l_enllac_i_no_hi_entra() {
         assert_eq!(r.status(), StatusCode::GONE);
     }
 }
+
+#[tokio::test]
+async fn el_registre_surt_de_seguida_amb_l_abans_i_l_ara() {
+    let (web, _) = web(Rol::Administrador);
+    envia_a(
+        &web,
+        "soci.canvia",
+        D_AQUI,
+        "soci=1&versio=1&nom=Nova&_confirma=si",
+    )
+    .await;
+    let (codi, html) = mira(&web, "/operacio/registre.mostra").await;
+    assert_eq!(codi, StatusCode::OK);
+    assert!(
+        html.contains("<th scope=\"row\">Nom</th><td>Aina</td><td>Nova</td>"),
+        "{html}"
+    );
+    assert!(!html.contains("Canvis més antics"));
+
+    let (_, html) = mira(&web, "/operacio/registre.mostra?soci=1&abans_de=").await;
+    assert!(html.contains("<option value=\"1\" selected>"));
+    let (_, html) = mira(&web, "/operacio/registre.mostra?abans_de=1").await;
+    assert!(html.contains("No hi ha cap canvi."));
+}

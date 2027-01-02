@@ -8,8 +8,8 @@ use espigol_domini::{Any, Correu, IdentificadorWhatsApp, Rol, Soci, TipusSoci};
 
 use crate::acces::empremta;
 use crate::{
-    Acces, Anotacio, Atzar, Cataleg, Codi, Error, Magatzem, MagatzemAcces, Missatger, Passi, Qui,
-    Registre, Rellotge, Transaccio, TransaccioAcces,
+    Acces, Anotacio, Atzar, Cataleg, Codi, Error, Linia, Magatzem, MagatzemAcces, Missatger, Passi,
+    Qui, Registre, Rellotge, Transaccio, TransaccioAcces,
 };
 
 #[derive(Clone, Default)]
@@ -225,6 +225,30 @@ impl Transaccio for Dades {
                 camps.into_iter().flatten().any(|c| c == camp)
             })
             .filter_map(|a| a.soci.as_ref().map(|(numero, _)| (*numero, a.quan)))
+            .collect())
+    }
+
+    fn linies(
+        &mut self,
+        soci: Option<u32>,
+        abans_de: Option<i64>,
+        quantes: usize,
+    ) -> Result<Vec<Linia>, Error> {
+        let linies = self.registre.iter().enumerate().rev();
+        Ok(linies
+            .map(|(i, a)| Linia {
+                id: i as i64 + 1,
+                quan: a.quan,
+                qui: a.qui.clone(),
+                porta: a.porta.to_owned(),
+                operacio: a.operacio.to_owned(),
+                soci: a.soci.clone(),
+                amb_valors: true,
+                valors: a.valors.clone(),
+            })
+            .filter(|l| abans_de.is_none_or(|id| l.id < id))
+            .filter(|l| soci.is_none_or(|n| l.soci.as_ref().is_some_and(|(s, _)| *s == n)))
+            .take(quantes)
             .collect())
     }
 }

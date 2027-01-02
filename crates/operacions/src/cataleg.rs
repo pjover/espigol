@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use crate::{
     Anotacio, Camp, Context, Error, Informe, Magatzem, Permis, Porta, Qui, Rellotge, Transaccio,
-    any, dades, soci,
+    Valor, any, dades, registre, soci,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,6 +17,10 @@ pub enum Mode {
     Simula,
     Desa,
 }
+
+/// Què apunta al registre una operació, a partir del que li han demanat i del
+/// que torna.
+pub(crate) type Apunta<Sortida> = fn(&Value, &Sortida) -> Apunt;
 
 /// Una operació, amb els tipus del que demana i del que torna.
 pub(crate) trait Operacio {
@@ -32,6 +36,9 @@ pub(crate) trait Operacio {
     const ESCRIU: bool;
     /// Si un agent la pot demanar. Si escriu, només la pot simular.
     const PER_A_AGENTS: bool;
+    /// Què se n'apunta al registre. Una operació que escriu ho ha de dir, encara
+    /// que sigui «cap dada»: si no, no compila.
+    const APUNTA: Option<Apunta<Self::Sortida>> = None;
 
     fn executa(
         context: &Context,
@@ -39,12 +46,6 @@ pub(crate) trait Operacio {
         entrada: Self::Entrada,
     ) -> Result<Self::Sortida, Error>;
     fn informe(sortida: &Self::Sortida) -> Informe;
-
-    /// Què se n'apunta al registre. Si una operació no diu res, no s'hi apunta
-    /// cap dada: així no hi pot anar a parar res per descuit.
-    fn apunt(_entrada: &Value, _sortida: &Self::Sortida) -> Apunt {
-        Apunt::default()
-    }
 }
 
 /// El que una operació deixa escrit al registre.
@@ -52,6 +53,8 @@ pub(crate) struct Apunt {
     /// El número i l'àlies del soci afectat.
     pub soci: Option<(u32, String)>,
     pub entrada: Value,
+    /// Què hi havia abans i què hi ha ara.
+    pub valors: Vec<Valor>,
 }
 
 impl Default for Apunt {
@@ -59,6 +62,7 @@ impl Default for Apunt {
         Self {
             soci: None,
             entrada: Value::Object(serde_json::Map::new()),
+            valors: Vec::new(),
         }
     }
 }
@@ -101,6 +105,7 @@ pub struct Definicio {
 
 impl Definicio {
     fn de<O: Operacio>() -> Self {
+        const { assert!(O::ESCRIU == O::APUNTA.is_some()) };
         let esquema = schemars::schema_for!(O::Entrada).to_value();
         let camps = Camp::de_l_esquema(&esquema)
             .unwrap_or_else(|e| panic!("l'operació {} està mal definida: {e}", O::NOM));
@@ -121,7 +126,9 @@ impl Definicio {
                 let sortida = O::executa(context, t, llegida)?;
                 let dades =
                     serde_json::to_value(&sortida).map_err(|e| Error::Intern(e.to_string()))?;
-                Ok((dades, O::informe(&sortida), O::apunt(&entrada, &sortida)))
+                let apunt =
+                    O::APUNTA.map_or_else(Apunt::default, |apunta| apunta(&entrada, &sortida));
+                Ok((dades, O::informe(&sortida), apunt))
             },
         }
     }
@@ -200,6 +207,7 @@ impl Cataleg {
             Definicio::de::<soci::Rols>(),
             Definicio::de::<soci::Baixa>(),
             Definicio::de::<soci::Reactiva>(),
+            Definicio::de::<registre::Mostra>(),
         ]
     }
 
@@ -262,6 +270,7 @@ impl Cataleg {
                     operacio: definicio.nom,
                     soci: apunt.soci,
                     entrada: apunt.entrada,
+                    valors: apunt.valors,
                 })?;
             }
             Ok(())
@@ -305,6 +314,7 @@ mod proves {
         const PERMIS: Permis = Permis::Tothom;
         const ESCRIU: bool = true;
         const PER_A_AGENTS: bool = PER_A_AGENTS;
+        const APUNTA: Option<Apunta<Value>> = Some(|_, _| Apunt::default());
 
         fn executa(c: &Context, _: &mut dyn Transaccio, _: Res) -> Result<Value, Error> {
             Ok(json!([c.qui.nom(), c.porta.nom(), c.ara]))
