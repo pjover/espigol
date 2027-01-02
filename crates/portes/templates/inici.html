@@ -1,7 +1,7 @@
 {% extends "base.html" %}
+{% block franja %}<h1>Què vols fer?</h1>{% endblock %}
 {% block cos %}
-<h1>Què vols fer?</h1>
-<ul>
+<ul class="operacions">
 {% for o in operacions %}<li><a href="/operacio/{{ o.nom }}">{{ o.titol }}</a><small>{{ o.descripcio }}</small></li>
 {% endfor %}</ul>
 {% endblock %}

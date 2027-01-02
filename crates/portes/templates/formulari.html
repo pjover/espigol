@@ -1,22 +1,23 @@
 {% extends "base.html" %}
 {% block titol %}{{ definicio.titol }} · Espígol{% endblock %}
-{% block cos %}
+{% block franja %}
 <h1>{{ definicio.titol }}</h1>
-{% if let Some(error) = error %}<p class="avis" role="alert">No pot ser: {{ error }}</p>{% endif %}
-{% if let Some(informe) = informe %}
-{% if desat %}<p class="avis" role="status">Desat.</p>
-{% else if definicio.escriu %}<p class="avis" role="status">Encara no s'ha desat res. Així quedaria:</p>{% endif %}
-<h2>{{ informe.titol }}</h2>
-<table>
-{% for f in informe.files %}<tr><th scope="row">{{ f.concepte }}</th><td>{% if let Some(d) = f.detall %}<a href="/operacio/{{ d.operacio }}?{{ des_de }}={{ definicio.nom }}{% for (nom, valor) in d.dades %}&amp;{{ nom }}={{ valor|urlencode }}{% endfor %}">{{ f.valor }}</a>{% else %}{{ f.valor }}{% endif %}</td></tr>
-{% endfor %}</table>
-{% if definicio.escriu && !desat %}
+{% if let Some(error) = error %}<p role="alert">No pot ser: {{ error }}</p>{% endif %}
+{% if desat %}<p role="status">Desat.</p>
+{% else if definicio.escriu && informe.is_some() %}<p role="status">Encara no s'ha desat res. Mira aquí davall com quedaria.</p>
 <form method="post">
 {% for c in camps %}<input type="hidden" name="{{ c.camp.nom }}" value="{{ c.valor }}">
 {% endfor %}<button class="principal" name="{{ confirma }}" value="si">Confirma i desa</button>
 </form>
-<h2>O canvia alguna cosa</h2>
 {% endif %}
+{% endblock %}
+{% block cos %}
+{% if let Some(informe) = informe %}
+<h2>{{ informe.titol }}</h2>
+<table>
+{% for f in informe.files %}<tr><th scope="row">{{ f.concepte }}</th><td>{% if let Some(d) = f.detall %}<a href="/operacio/{{ d.operacio }}?{{ des_de }}={{ definicio.nom }}{% for (nom, valor) in d.dades %}&amp;{{ nom }}={{ valor|urlencode }}{% endfor %}">{{ f.valor }}</a>{% else %}{{ f.valor }}{% endif %}</td></tr>
+{% endfor %}</table>
+{% if !acabat %}<h2>O canvia alguna cosa</h2>{% endif %}
 {% endif %}
 {% if !acabat %}
 <form method="{% if definicio.escriu %}post{% else %}get{% endif %}">
@@ -26,7 +27,7 @@
 {% endfor %}</select>
 {% if opcions.is_empty() %}<p>Encara no hi ha cap any obert.</p>{% endif %}
 {% else %}<input id="{{ c.camp.nom }}" name="{{ c.camp.nom }}" value="{{ c.valor }}" inputmode="{{ c.teclat() }}" autocomplete="off"{% if c.camp.obligatori %} required{% endif %}>
-{% endif %}{% endfor %}<button>{% if definicio.escriu %}Comprova{% else %}Mostra{% endif %}</button>
+{% endif %}{% endfor %}<button{% if informe.is_none() %} class="principal"{% endif %}>{% if definicio.escriu %}Comprova{% else %}Mostra{% endif %}</button>
 </form>
 {% endif %}
 <p><a class="boto" href="{{ enrere }}">Enrere</a></p>

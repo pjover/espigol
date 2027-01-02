@@ -60,6 +60,7 @@ pub fn rutes(cataleg: Arc<Cataleg>, qui: Qui) -> Router {
     Router::new()
         .route("/", get(inici))
         .route("/operacio/{nom}", get(consulta).post(envia))
+        .merge(crate::estatics::rutes())
         .layer(middleware::from_fn(nomes_des_d_aqui))
         .with_state(Estat { cataleg, qui })
 }

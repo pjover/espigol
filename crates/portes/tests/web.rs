@@ -192,3 +192,23 @@ async fn cada_any_de_la_llista_duu_al_seu_detall_i_enrere_torna_a_la_llista() {
     .await;
     assert!(!html.contains("dolent.example"), "{html}");
 }
+
+/// Tot el que una pàgina demana ha de ser dins el programa, i mai a fora.
+#[tokio::test]
+async fn el_logo_i_l_estil_surten_del_mateix_programa() {
+    let (web, _) = web(Rol::Administrador);
+    let (_, html) = mira(&web, "/").await;
+    let mut demanats = 0;
+    for tros in html.split(['"']).filter(|t| t.starts_with("/estatics/")) {
+        let peticio = Request::get(tros).header("host", AQUI);
+        let resposta = web
+            .clone()
+            .oneshot(peticio.body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(resposta.status(), StatusCode::OK, "{tros}");
+        demanats += 1;
+    }
+    assert_eq!(demanats, 5);
+    assert!(!html.contains("http://") && !html.contains("https://"));
+}
