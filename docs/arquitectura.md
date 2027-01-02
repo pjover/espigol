@@ -103,7 +103,7 @@ El morat és el del logo. L'acompanyen el blanc i un tercer color, el **marès**
 | Color | Codi | On va |
 |---|---|---|
 | Morat | `#8a5fb0` | La franja de dalt, les barres i el logo |
-| Morat fosc | `#6b4391` | Els enllaços |
+| Teula | `#99391d` | Els enllaços, sempre subratllats: així no es confonen amb «rebutjat», que és d'un vermell semblant |
 | Blanc | `#ffffff` | El fons, i les lletres damunt el morat |
 | Marès | `#e5b53d` | El botó principal, sempre amb lletra fosca. Mai per a lletres sobre blanc: no es llegirien |
 | Tinta | `#2c1d3b` | Les lletres |
