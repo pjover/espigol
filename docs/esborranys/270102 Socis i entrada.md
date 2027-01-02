@@ -83,7 +83,7 @@ La segona fila protegeix d'un cas concret: un soci deixa el seu número i l'oper
 
 Meta [envia l'identificador a tots els missatges i el canvia quan algú canvia de número](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids/). Per això, quan un soci canvia de número, l'administrador li ha de canviar el mòbil a la fitxa, i després el soci repeteix el primer cop.
 
-**El correu només serveix per enllaçar una fitxa que encara no té cap WhatsApp.** Si ja en té un, el xat contesta el mateix de sempre, però no envia res. Si no ho féssim així, algú que llegís el correu d'un soci podria posar el seu WhatsApp en lloc del d'ell.
+**Cercar la fitxa pel correu només serveix si encara no té cap WhatsApp.** Es torna a mirar quan s'escriu el codi. Si ja en té un, el xat contesta el mateix de sempre, però no envia res. Si no ho féssim així, algú que llegís el correu d'un soci podria posar el seu WhatsApp en lloc del d'ell.
 
 ### Què contesta el xat
 
@@ -169,14 +169,11 @@ El que hi ha al catàleg també ho poden demanar els agents. Si fer un enllaç h
 | Data d'alta, aportació i baixa | La data d'alta, sí | L'administrador |
 
 - **Un soci no s'esborra:** es dona de baixa, i es pot tornar a donar d'alta.
-- **Sempre hi ha d'haver un administrador que pugui entrar.** No es pot donar de baixa el darrer ni llevar-li el rol.
 - **Si un soci es canvia el NIF,** val de seguida i l'administrador en veu l'avís a la seva pàgina d'inici durant 30 dies. Per fer l'avís, el programa mira el registre de canvis; a la fitxa no s'hi apunta res.
 - **Si un soci es canvia el correu,** val de seguida. Si s'equivoca, el torna a canviar ell o l'administrador.
 - **Per canviar dos mòbils entre ells,** se'n buida un primer.
 - **Mòbils i correus es comparen nets:** sense espais, amb el prefix del país i sense distingir majúscules. Un mòbil sense prefix és espanyol.
 - **Dos socis poden tenir el mateix correu.** La llista de socis ho marca. Només és un problema si un dels dos amaga el telèfon: no sabem quin és, i no s'envia cap codi. L'administrador ha de canviar el correu d'un dels dos.
-
-La fitxa creixerà amb taules noves per a les finques i els contractes. No s'hi prepara res ara.
 
 ## Les dades personals
 
@@ -189,11 +186,11 @@ El NIF, el mòbil, el correu i l'identificador de WhatsApp són les més delicad
 | Administrador | Tota la fitxa, menys l'identificador |
 | Agents | L'àlies |
 
-Un soci no pot demanar la llista de socis. L'àlies dels altres li surt allà on fa falta, com a l'autor d'una previsió comuna.
+De moment només hi ha la vista de l'administrador. Les altres es faran amb les previsions i les reclamacions, que és quan algú les farà servir.
 
 De si mateix, cada soci ho veu tot menys l'identificador, que no surt enlloc.
 
-- **Tapades si no es diu res.** Si qui fa el programa se n'oblida, surt `•••`.
+- **Tapades si no es diu res.** Si qui fa el programa se n'oblida, el programa no es pot construir, o surt `•••`. Mai la dada.
 - **El registre de canvis** diu qui ha fet què, a quin soci (número i àlies) i quines dades han canviat. Mai el valor d'abans ni el nou. Els rols no són dades personals, i sí que s'hi apunten.
 - **No surten mai** als missatges d'error, a les adreces web ni al xat.
 - **Els agents** no poden canviar cap fitxa ni cap rol, ni tan sols fer-ne una prova sense desar.
@@ -232,11 +229,10 @@ En Pere encara ho ha d'aprovar:
 2. Repetir el primer cop si un telèfon conegut arriba amb un identificador nou.
 3. El correu només enllaça fitxes que encara no tenen cap WhatsApp.
 4. Una sola resposta per a un desconegut i per a un soci que no pot entrar.
-5. Sempre hi ha d'haver un administrador que pugui entrar.
-6. El botó d'entrar diu l'àlies.
-7. Les seccions i el seu rol es deixen per a les previsions.
-8. Un WhatsApp de mentida per fer proves, que no és dins el programa instal·lat.
-9. Els agents no poden ni fer proves de canvis a les fitxes.
+5. El botó d'entrar diu l'àlies.
+6. Les seccions i el seu rol es deixen per a les previsions.
+7. Un WhatsApp de mentida per fer proves, que no és dins el programa instal·lat.
+8. Els agents no poden ni fer proves de canvis a les fitxes.
 
 ---
 
@@ -260,7 +256,8 @@ En Pere encara ho ha d'aprovar:
 Cada operació ha de dir, a més del permís, si **la poden fer servir els agents**: sí o no. No hi ha valor per defecte, i qui escriu una operació ho ha de triar.
 
 - Si és que no, no surt a la llista d'eines i el catàleg la rebutja.
-- Si és que sí, un agent pot consultar o simular, però no desa mai. Les tres operacions d'anys diuen que sí. Si l'operació escriu o no ja ho diu `ESCRIU`.
+- Si és que sí, un agent pot consultar o fer una prova, però no desa mai. Les tres operacions d'anys diuen que sí.
+- Substitueix `CANVI_DE_DOBLERS`, que s'esborra: només servia per aturar els agents.
 - Avui el catàleg deixa passar els agents a totes les operacions. Això desapareix.
 
 ## Operacions noves
@@ -268,22 +265,21 @@ Cada operació ha de dir, a més del permís, si **la poden fer servir els agent
 | Operació | Qui | Agents |
 |---|---|---|
 | `soci.crea`, `soci.canvia`, `soci.baixa`, `soci.reactiva`, `soci.rols` | Administrador | No |
-| `soci.llista`, `soci.mostra` | Administrador i Tresorer | Sí: només l'àlies |
-| `soci.avisos` | Administrador | No |
-| `dades.mostra`, `dades.canvia`, `dades.confirma` | Cadascú, només les seves | No |
+| `soci.llista`, `soci.mostra` | Administrador | No |
+| `dades.mostra`, `dades.canvia` | Cadascú, només les seves | No |
 
-- Les operacions que mostren socis tornen una vista segons qui ho demana: només l'àlies, l'àlies i el telèfon, o tota la fitxa. Les dades tapades són la segona barrera, per si una vista s'equivoca.
-- Cada dada personal és un tipus propi, que no es pot convertir en text ni en JSON. Per treure'n el valor s'ha de cridar una funció expressament.
+- `dades.canvia` també confirma: la pàgina del primer cop té un sol botó, «Les meves dades són correctes», que desa i confirma.
+- Cada dada personal és un tipus propi, que no es pot convertir en JSON, i el programa no compila si algú ho intenta. En un missatge de depuració surt `•••`. Per treure'n el valor s'ha de cridar una funció expressament.
 - A `soci.canvia` i `dades.canvia`, una dada que no hi és no es toca, i una de buida s'esborra. Si és obligatòria, és un error.
 - Desfer l'enllaç amb el WhatsApp és una sola funció del magatzem. La criden `soci.canvia` (si canvia el mòbil), `soci.baixa` i `Acces`, sempre dins la mateixa transacció que la resta del canvi.
-- `soci.avisos` llegeix del registre els canvis de NIF que ha fet un soci els darrers 30 dies.
+- `soci.llista` diu si un soci s'ha canviat el NIF els darrers 30 dies. Ho mira al registre, i la pàgina d'inici de l'administrador ho ensenya.
 - Si un NIF, un mòbil o un àlies ja hi és, l'error no diu de qui és. Els errors de lectura tampoc no repeteixen el que s'ha escrit: avui `cataleg.rs` copia el text de serde, que ho pot dur.
 - Les operacions de `dades` no demanen de quin soci es tracta: surt del `Context`. Així ningú no pot demanar les d'un altre.
 - A la web, les fitxes tenen pàgina feta a mà. Les altres surten amb el formulari automàtic.
 
 ## Les taules
 
-La versió de les taules passa d'1 a 2. En obrir un fitxer de la versió 1, el programa l'actualitza dins una sola transacció: si falla, queda com estava. Un fitxer més nou que el programa no s'obre.
+Cada tiquet que afegeix taules puja la versió. En obrir un fitxer d'una versió anterior, el programa l'actualitza dins una sola transacció: si falla, queda com estava. Un fitxer més nou que el programa no s'obre.
 
 | Taula | Què desa |
 |---|---|
@@ -292,7 +288,7 @@ La versió de les taules passa d'1 a 2. En obrir un fitxer de la versió 1, el p
 | `codis` | L'empremta de cada codi, de quin WhatsApp és, de quin soci (buit si el correu no el tenim), quan caduca i els errors. També els que s'han demanat amb un correu que no tenim, per poder comptar el límit |
 | `enllacos` | L'empremta, el soci, quan caduca i si s'ha gastat |
 | `sessions` | L'empremta, el soci i quan caduca |
-| `registre` | Hi guanya el número de qui ho fa i el soci afectat. Per a les operacions de soci i de dades, `entrada` només desa **els noms** dels camps que canvien. `soci.rols` n'és l'excepció: desa quins rols s'han donat i llevat. Les altres, com `any.obre`, continuen desant els valors |
+| `registre` | Hi guanya el número de qui ho fa i el soci afectat. Cada operació diu què s'hi desa: les de soci i de dades, només els noms dels camps; `soci.rols`, els rols donats i llevats; `any.obre`, els valors, com ara |
 
 Els registres de la versió 1 es queden com estan. El que fa més d'una hora que ha caducat s'esborra quan algú entra.
 
@@ -348,7 +344,6 @@ enllac_emergencia(qui, soci) -> enllac
 | Confirmar | Es veu cap altra pàgina abans de confirmar les dades |
 | A l'instant | Un soci de baixa veu cap pàgina més |
 | Mateixa resposta | El xat contesta diferent a un desconegut i a un soci que no pot entrar |
-| Darrer administrador | Se'n pot quedar sense |
 | Versió 1 | Un fitxer de la versió 1 perd cap any o cap línia del registre |
 | Regla del NIF | L'ordinador inventa milers de NIF i n'accepta cap amb la lletra dolenta |
 
@@ -367,9 +362,9 @@ En Pere ha donat el vistiplau per canviar les proves que donen per fet que a la 
 
 | Ordre | Tiquet | Què hi entra |
 |---|---|---|
-| 1 | Nou: fonaments | `Context`, permisos dels agents, dades tapades, registre sense valors i el pas a la versió 2, amb totes les taules noves |
-| 2 | Nou: fitxes i rols | Operacions de soci i `soci.avisos`, la llista i la pàgina de la fitxa, el primer administrador i el `--persona` nou |
-| 3 | #25: entrar | `Acces`, sessions, desfer l'enllaç, operacions i pàgina de `dades`, porta d'emergència i `make xat` |
+| 1 | Nou: qui demana cada cosa | `Context` i permisos dels agents |
+| 2 | Nou: fitxes i rols | Dades tapades, registre sense valors, taules `socis` i `rols`, operacions de soci, la llista, la pàgina de la fitxa, el primer administrador i el `--persona` nou |
+| 3 | #25: entrar | `Acces` i les seves taules, sessions, desfer l'enllaç, operacions i pàgina de `dades`, porta d'emergència i `make xat` |
 | 4 | #27: desplegar | Abans, les còpies de seguretat (#26) |
 | 5 | #28: WhatsApp i correu de veres | El servidor SMTP, que ja tenim. L'adreça i la contrasenya es llegeixen de fora del repositori |
 
