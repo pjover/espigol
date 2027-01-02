@@ -48,11 +48,23 @@ La v2 és bona quan, amb les dades del 2025 i del 2026, dona els mateixos númer
 | Qui | Què veu dels altres |
 |---|---|
 | Soci, comú i secció | L'àlies |
-| Tresorer | L'àlies i el mòbil |
+| Tresorer | Tota la fitxa, però no la pot canviar |
 | Administrador | Tota la fitxa |
 | Agents | L'àlies |
 
-El registre de canvis diu quina dada ha canviat i qui ho ha fet, sense el valor.
+### El registre de canvis
+
+- Diu qui ha canviat què, quan i per on, amb **el que hi havia abans i el que hi ha ara**.
+- El veuen l'administrador i el Tresorer, sencer. Els agents, no.
+- Al cap de 12 mesos s'hi esborren els valors del NIF, del mòbil i del correu. La línia hi queda. Dins les còpies de seguretat, normalment poden durar fins a uns 24 mesos.
+
+### Les còpies de seguretat
+
+- Se'n fa una cada dia, tancada amb una clau. **La màquina la pot tancar, però no la pot obrir.** La clau que obre la té en Pere, i n'hi ha una d'impresa dins un sobre tancat a la cooperativa, amb instruccions.
+- Es conserven les 7 darreres diàries, 4 setmanals i 12 mensuals.
+- **Recuperar no ha de molestar els socis.** Si només s'ha espanyat una part, es tria què es desfà. Si s'ha perdut tot, es tanquen les sessions i es conserven els WhatsApp comprovats.
+- L'administrador veu un avís si fa més de 36 hores que no se'n fa cap, si hi falten dades, o si toca assajar-ne una.
+- **Cada 6 mesos s'assaja** que una còpia de fora de la màquina s'obre. No hi poden entrar dades de veres fins que s'hagi fet el primer assaig.
 
 ## Paraules
 

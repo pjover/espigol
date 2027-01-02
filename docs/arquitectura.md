@@ -47,7 +47,7 @@ Les fletxes seguides volen dir «crida». Les de punts, «s'endolla a».
 | `espigol-adaptadors` | Base de dades, adjunts, PDF, correu i WhatsApp | De les operacions i el domini |
 | `espigol` | L'executable. Només ajunta les peces | De tots |
 
-- **Tot passa pel catàleg.** Cap porta no té regles pròpies ni drets especials. L'única excepció és [saber qui és algú](#qui-és-cadascú).
+- **Tot passa pel catàleg.** Cap porta no té regles pròpies ni drets especials. Hi ha dues excepcions: [saber qui és algú](#qui-és-cadascú), i fer, obrir i repassar una còpia de seguretat. Aquestes tres són només a la terminal, perquè no poden anar dins una transacció o han de funcionar sense dades.
 - **No hi ha API HTTP ni pantalla de terminal.**
 - **Els adaptadors es passen a mà** quan s'engega el programa, sense cap llibreria.
 - **Un port només es fa** per al que surt del programa o canvia tot sol: disc, hora, atzar, missatges i PDF.
@@ -90,7 +90,7 @@ Les fletxes seguides volen dir «crida». Les de punts, «s'endolla a».
 | PDF i fotos | Una carpeta |
 
 - **Un soci no s'esborra mai,** es dona de baixa. L'any guarda qui era productor al principi.
-- **Les dades personals surten tapades** si no es demana expressament el contrari: NIF, mòbil, correu i identificador de WhatsApp. No van mai al registre, als errors, a les adreces web ni al xat.
+- **Les dades personals surten tapades** si no es demana expressament el contrari: NIF, mòbil, correu i identificador de WhatsApp. No van mai als errors, a les adreces web ni al xat. El registre desa els valors dels tres primers durant 12 mesos, i de l'identificador, mai.
 - **Editar un any a mà:** `espigol any exporta` i `espigol any importa`, en JSON i només per a l'administrador. En importar, es comprova que l'any sigui coherent, s'atura si algú l'ha canviat mentrestant, i ensenya què canviarà abans de desar.
 - **Còpia de seguretat cada dia,** de les dades i dels adjunts, xifrada i fora de la màquina. S'ha de provar que es pot recuperar.
 
@@ -138,8 +138,16 @@ Cada informe es calcula un sol cop, com a **dades**: títols, files i totals. D'
 | Descriure les dades del catàleg | `schemars` |
 | Empremtes dels codis i dels enllaços | `sha2` |
 | Atzar | `getrandom` |
+| Xifrar les còpies | `age`, només amb claus postquàntiques |
+| Empaquetar les còpies | `tar` |
+| Demanar una clau a la terminal | `rpassword` |
+| L'hora de les Illes | `jiff` |
 | Dates | `time` |
 | Proves de regles | `proptest` |
+
+## Criptografia
+
+**La de clau pública és sempre postquàntica,** en tot el que xifra Espígol: ha de resistir també els ordinadors quàntics. A les connexions amb altres, es fa servir sempre que l'altra banda ho permeti. Es fa servir una llibreria coneguda i mai un invent nostre, i les variants antigues es deixen fora en compilar.
 
 ## Com es comprova
 
