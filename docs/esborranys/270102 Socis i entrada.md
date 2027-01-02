@@ -42,6 +42,8 @@ Les altres vegades, «entrar» li envia directament l'enllaç d'un sol ús.
 
 **Exemple:** els mòbils de dos socis estan canviats. El primer escriu «entrar», però el correu que escriu no és el de la fitxa. No s'envia res, i l'administrador rep l'avís.
 
+**Proposta:** si el soci canvia el seu correu, el nou també s'ha de comprovar amb un enllaç abans de donar-lo per bo.
+
 ## La fitxa
 
 El soci pot corregir les seves dades. El repartiment de qui canvia què és una **proposta**:
