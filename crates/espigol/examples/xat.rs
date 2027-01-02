@@ -53,8 +53,8 @@ fn main() -> Result<(), Box<dyn ErrorDeRust>> {
     posa_socis(&acces, &Cataleg::nou(magatzem, rellotge))?;
 
     println!("Un WhatsApp de mentida, amb dos socis inventats:");
-    println!("  600111222  aina, administradora");
-    println!("  600333444  biel, productor");
+    println!("  600111222  Aina, administradora");
+    println!("  600333444  Biel, productor");
     println!("\nPer obrir els enllaços, engega la web en una altra finestra:");
     println!("  cargo run -- --dades {DADES} web");
     println!("{AJUDA}");
@@ -106,8 +106,8 @@ fn posa_socis(acces: &Acces, cataleg: &Cataleg) -> Result<(), Error> {
         return Ok(());
     }
     for (nom, alies, tipus, mobil) in [
-        ("Aina", "aina", "patrocinador", "600111222"),
-        ("Biel", "biel", "productor", "600333444"),
+        ("Aina", "Aina", "patrocinador", "600111222"),
+        ("Biel", "Biel", "productor", "600333444"),
     ] {
         let fitxa = json!({
             "nom": nom,
@@ -116,7 +116,7 @@ fn posa_socis(acces: &Acces, cataleg: &Cataleg) -> Result<(), Error> {
             "tipus": tipus,
             "alta": "2020-01-31",
             "mobil": mobil,
-            "correu": format!("{alies}{}prova.example", '@'),
+            "correu": format!("{}{}prova.example", alies.to_lowercase(), '@'),
         });
         let qui = acces.persona_de_terminal(Some("1"))?;
         cataleg.executa(&qui, Porta::Cli, "soci.crea", fitxa, Mode::Desa)?;

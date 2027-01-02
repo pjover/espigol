@@ -242,7 +242,7 @@ fn el_primer_soci_es_fa_des_de_la_terminal_i_despres_s_ha_de_dir_qui_ets() {
         text(&primer.stderr)
     );
     let mut biel = AINA;
-    biel[7] = "biel";
+    biel[7] = "Biel";
     assert!(text(&sense_persona(&biel).stderr).contains("--persona"));
     assert!(carpeta.executa(&biel).status.success());
 

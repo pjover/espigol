@@ -30,7 +30,7 @@ fn acces(magatzem: Arc<MagatzemEnMemoria>) -> Acces {
 }
 
 fn admin() -> Qui {
-    persona("aina", Rol::Administrador)
+    persona("Aina", Rol::Administrador)
 }
 
 fn fes(c: &Cataleg, nom: &str, entrada: Value) -> Result<Resposta, Error> {
@@ -38,12 +38,12 @@ fn fes(c: &Cataleg, nom: &str, entrada: Value) -> Result<Resposta, Error> {
 }
 
 fn aina() -> Value {
-    json!({"nom": "Aina", "llinatges": "Inventada", "alies": "aina", "tipus": "patrocinador", "alta": "2020-01-31"})
+    json!({"nom": "Aina", "llinatges": "Inventada", "alies": "Aina", "tipus": "patrocinador", "alta": "2020-01-31"})
 }
 
 fn biel() -> Value {
     json!({
-        "nom": "Biel", "llinatges": "De  Prova", "alies": "biel", "tipus": "productor", "alta": "2021-05-01",
+        "nom": "Biel", "llinatges": "De  Prova", "alies": "Biel", "tipus": "productor", "alta": "2021-05-01",
         "nif": NIF, "mobil": MOBIL, "correu": correu("biel"), "aportacio": "150,50",
     })
 }
@@ -87,7 +87,7 @@ fn a_la_terminal_un_soci_es_pot_dir_pel_numero_o_per_l_alies() {
     let (_, buit) = cataleg();
     let acces_buit = acces(buit);
     assert_eq!(
-        acces_buit.persona_de_terminal(Some("aina")),
+        acces_buit.persona_de_terminal(Some("Aina")),
         Ok(Qui::Terminal)
     );
 
@@ -98,7 +98,7 @@ fn a_la_terminal_un_soci_es_pot_dir_pel_numero_o_per_l_alies() {
         biel,
         Qui::Persona {
             soci: 2,
-            alies: "biel".into(),
+            alies: "Biel".into(),
             productor: true,
             rols: vec![Rol::Administrador],
         }
@@ -117,8 +117,8 @@ fn a_la_terminal_un_soci_es_pot_dir_pel_numero_o_per_l_alies() {
 fn nomes_l_administrador_toca_les_fitxes() {
     let (c, magatzem) = amb_dos_socis();
     let abans = magatzem.registre().len();
-    let tresorer = persona("tomeu", Rol::Tresorer);
-    for qui in [productor("biel"), tresorer, Qui::Agent] {
+    let tresorer = persona("Tomeu", Rol::Tresorer);
+    for qui in [productor("Biel"), tresorer, Qui::Agent] {
         for d in Cataleg::totes()
             .iter()
             .filter(|d| d.nom.starts_with("soci."))
@@ -180,8 +180,8 @@ fn el_registre_diu_que_ha_canviat_i_mai_quin_valor() {
         ]
     );
     for a in &registre[1..] {
-        assert_eq!(a.soci, Some((2, "biel".into())));
-        assert_eq!((a.qui.as_str(), a.qui_soci), ("aina", Some(1)));
+        assert_eq!(a.soci, Some((2, "Biel".into())));
+        assert_eq!((a.qui.as_str(), a.qui_soci), ("Aina", Some(1)));
         sense_dades_personals(&format!("{a:?} {}", a.entrada));
     }
 }
@@ -224,7 +224,7 @@ fn l_alies_el_nif_i_el_mobil_no_es_repeteixen() {
         ("mobil", "+34 600 11 12 22", "aquest mòbil"),
     ] {
         let error = fes(&c, "soci.canvia", json!({"soci": 1, camp: valor})).unwrap_err();
-        assert_eq!(error.to_string(), format!("{quin} ja és del soci 2 (biel)"));
+        assert_eq!(error.to_string(), format!("{quin} ja és del soci 2 (Biel)"));
     }
     // El correu sí que es pot repetir, i la llista ho marca.
     fes(

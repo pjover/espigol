@@ -470,7 +470,7 @@ async fn opcions(estat: &Estat, tipus: TipusCamp) -> Result<Option<Vec<Opcio>>, 
                 .map(|s| {
                     let numero = s["soci"].to_string();
                     let alies = s["alies"].as_str().unwrap_or_default();
-                    let text = format!("{numero} · {alies}");
+                    let text = format!("#{numero} · {alies}");
                     opcio(numero, text)
                 })
                 .collect()

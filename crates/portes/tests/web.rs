@@ -13,7 +13,7 @@ use tower::ServiceExt;
 const AQUI: &str = "127.0.0.1:8127";
 
 fn web(rol: Rol) -> (Router, Arc<MagatzemEnMemoria>) {
-    web_de(1, "aina", TipusSoci::Patrocinador, &[rol])
+    web_de(1, "Aina", TipusSoci::Patrocinador, &[rol])
 }
 
 /// Una web on aquest soci ja ha entrat i ja ha confirmat les seves dades.
@@ -246,7 +246,7 @@ async fn el_logo_i_l_estil_surten_del_mateix_programa() {
     assert!(!html.contains("http://") && !html.contains("https://"));
 }
 
-const BIEL: &str = "nom=Biel&llinatges=Inventat&alies=biel&tipus=productor&alta=2021-05-01&nif=12345678Z&mobil=600111222&_confirma=si";
+const BIEL: &str = "nom=Biel&llinatges=Inventat&alies=Biel&tipus=productor&alta=2021-05-01&nif=12345678Z&mobil=600111222&_confirma=si";
 
 /// Una web amb dos socis: n'Aina és l'1 i en Biel, el 2.
 async fn web_amb_socis() -> (Router, Arc<MagatzemEnMemoria>) {
@@ -260,7 +260,7 @@ async fn web_amb_socis() -> (Router, Arc<MagatzemEnMemoria>) {
 async fn de_la_llista_es_va_a_la_fitxa_i_d_alla_a_canviar_la() {
     let (web, _) = web_amb_socis().await;
     let (_, llista) = mira(&web, "/operacio/soci.llista").await;
-    assert!(llista.contains(">2 · biel</a>") && !llista.contains("12345678Z"));
+    assert!(llista.contains(">#2 · Biel</a>") && !llista.contains("12345678Z"));
 
     let (_, fitxa) = mira(&web, "/operacio/soci.mostra?soci=2").await;
     assert!(fitxa.contains("12345678Z") && fitxa.contains("+34600111222"));
@@ -285,12 +285,12 @@ async fn sense_triar_el_soci_no_es_pot_canviar_cap_fitxa() {
     let (web, magatzem) = web_amb_socis().await;
     let abans = magatzem.registre().len();
     let (_, html) = mira(&web, "/operacio/soci.canvia").await;
-    assert!(html.contains("Tria el soci") && html.contains("2 · biel"));
+    assert!(html.contains("Tria el soci") && html.contains("2 · Biel"));
     let desactivats = html.matches(" disabled>").count();
     assert_eq!(desactivats, 10, "tots els camps menys el soci: {html}");
 
     // I encara que algú ho enviï igualment.
-    let buida = "soci=2&nom=Gabriel&llinatges=X&alies=biel&nif=&mobil=&_confirma=si";
+    let buida = "soci=2&nom=Gabriel&llinatges=X&alies=Biel&nif=&mobil=&_confirma=si";
     let (codi, _) = envia_a(&web, "soci.canvia", D_AQUI, buida).await;
     assert_eq!(codi, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(magatzem.registre().len(), abans);
@@ -354,7 +354,7 @@ async fn els_rols_que_ja_te_un_soci_surten_escrits() {
     );
 
     let (_, html) = mira(&web, "/operacio/soci.rols?soci=1").await;
-    assert!(html.contains("<h2>Soci 1 · aina</h2>"), "{html}");
+    assert!(html.contains("<h2>Soci #1 · Aina</h2>"), "{html}");
     assert!(html.contains("value=\"administrador\""));
 
     let dos = "soci=1&versio=1&rols=administrador%2C+tresorer&_confirma=si";
@@ -384,12 +384,12 @@ async fn resposta(web: &Router, metode: &str, adreca: &str, origen: Option<&str>
 /// Una web amb en Biel, que encara no ha confirmat res, i un enllaç seu.
 fn amb_enllac() -> (Entrada, String) {
     let e = entrada();
-    let mut biel = soci(2, "biel", TipusSoci::Productor, &[]);
+    let mut biel = soci(2, "Biel", TipusSoci::Productor, &[]);
     biel.nif = Some("12345678Z".parse().unwrap());
     biel.mobil = Some("600111222".parse().unwrap());
     biel.confirmat = None;
     e.magatzem.posa_sessio(biel);
-    let aina = persona("aina", Rol::Administrador);
+    let aina = persona("Aina", Rol::Administrador);
     let enllac = e.acces.enllac_emergencia(&aina, 2).unwrap().adreca;
     let cami = enllac.strip_prefix("http://127.0.0.1:8127").unwrap();
     (e, cami.to_owned())
@@ -429,7 +429,7 @@ async fn l_enllac_ensenya_l_alies_i_el_boto_hi_entra_un_sol_cop() {
         assert_eq!(r.headers()["referrer-policy"], "same-origin");
         assert!(r.headers().get("set-cookie").is_none());
         let (_, html) = mira(&web, &enllac).await;
-        assert!(html.contains("Entra com a biel") && !html.contains("12345678Z"));
+        assert!(html.contains("Entra com a Biel") && !html.contains("12345678Z"));
     }
     // Una altra web no hi pot fer entrar ningú, ni gasta l'enllaç.
     for origen in [None, Some("null"), Some("http://dolent.example")] {
@@ -475,7 +475,7 @@ async fn fins_que_no_confirma_les_dades_no_veu_res_mes() {
     assert!(html.contains("Desat.") && html.contains("Enrere"), "{html}");
     let (codi, html) = mira(&web, "/").await;
     assert_eq!(codi, StatusCode::OK);
-    assert!(html.contains("Has entrat com a biel"));
+    assert!(html.contains("Has entrat com a Biel"));
     // Quan ja les ha confirmades, cancel·lar no el treu de la web.
     let (_, html) = mira(&web, "/operacio/dades.canvia").await;
     assert!(html.contains("href=\"/\">Cancel·lar</a>") && !html.contains("/surt"));
@@ -497,11 +497,11 @@ async fn sortir_i_la_baixa_valen_a_la_pagina_seguent() {
     let e = entrada();
     let sessio = e
         .magatzem
-        .posa_sessio(soci(2, "biel", TipusSoci::Productor, &[]));
+        .posa_sessio(soci(2, "Biel", TipusSoci::Productor, &[]));
     let web = amb_sessio(&e, &sessio);
     assert_eq!(mira(&web, "/").await.0, StatusCode::OK);
     let baixa = serde_json::json!({"soci": 2, "data": "2099-01-01"});
-    let aina = persona("aina", Rol::Administrador);
+    let aina = persona("Aina", Rol::Administrador);
     e.cataleg
         .executa(&aina, Porta::Web, "soci.baixa", baixa, Mode::Desa)
         .unwrap();
@@ -511,14 +511,14 @@ async fn sortir_i_la_baixa_valen_a_la_pagina_seguent() {
 #[tokio::test]
 async fn l_administrador_veu_a_l_inici_qui_s_ha_canviat_el_nif() {
     let e = entrada();
-    let admin = soci(1, "aina", TipusSoci::Patrocinador, &[Rol::Administrador]);
+    let admin = soci(1, "Aina", TipusSoci::Patrocinador, &[Rol::Administrador]);
     let aina = amb_sessio(&e, &e.magatzem.posa_sessio(admin));
-    let productor = soci(2, "biel", TipusSoci::Productor, &[]);
+    let productor = soci(2, "Biel", TipusSoci::Productor, &[]);
     let biel = amb_sessio(&e, &e.magatzem.posa_sessio(productor));
     assert!(!mira(&aina, "/").await.1.contains("es va canviar el NIF"));
     envia_a(&biel, "dades.canvia", D_AQUI, "versio=1&nif=12345678Z").await;
     let (_, html) = mira(&aina, "/").await;
-    assert!(html.contains("biel</a> es va canviar el NIF") && !html.contains("12345678Z"));
+    assert!(html.contains("Biel</a> es va canviar el NIF") && !html.contains("12345678Z"));
     assert!(!mira(&biel, "/").await.1.contains("es va canviar el NIF"));
 }
 
@@ -528,7 +528,7 @@ async fn qui_diu_que_no_es_aquell_soci_gasta_l_enllac_i_no_hi_entra() {
     let web = rutes(e.cataleg.clone(), e.acces.clone());
     let (_, html) = mira(&web, &enllac).await;
     let no = format!("{enllac}/no");
-    assert!(html.contains("No som biel") && html.contains(&format!("action=\"{no}\"")));
+    assert!(html.contains("No som Biel") && html.contains(&format!("action=\"{no}\"")));
 
     let r = resposta(&web, "POST", &no, Some("http://dolent.example")).await;
     assert_eq!(r.status(), StatusCode::FORBIDDEN);

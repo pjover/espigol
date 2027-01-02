@@ -40,7 +40,7 @@ Fer la primera fitxa, obrir un any inventat i veure-ho a la web:
 
 ```bash
 export ESPIGOL_DADES=prova.db ESPIGOL_PERSONA=1
-espigol soci crea --nom Aina --llinatges Inventada --alies aina --tipus productor --alta 2020-01-31 --confirma
+espigol soci crea --nom Aina --llinatges Inventada --alies Aina --tipus productor --alta 2020-01-31 --confirma
 espigol any obre --any 2027 --corrent 1000 --inversio 2000 --confirma
 espigol acces enllac --soci 1
 espigol web

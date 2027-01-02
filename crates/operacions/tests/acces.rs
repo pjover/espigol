@@ -22,14 +22,14 @@ fn amb_socis() -> Entrada {
     let e = entrada();
     e.magatzem.posa_sessio(soci(
         1,
-        "aina",
+        "Aina",
         TipusSoci::Patrocinador,
         &[Rol::Administrador],
     ));
     for (n, alies, tipus, mobil) in [
-        (2, "biel", TipusSoci::Productor, BIEL),
-        (3, "tomeu", TipusSoci::Productor, TOMEU),
-        (4, "marga", TipusSoci::Patrocinador, "600555666"),
+        (2, "Biel", TipusSoci::Productor, BIEL),
+        (3, "Tomeu", TipusSoci::Productor, TOMEU),
+        (4, "Marga", TipusSoci::Patrocinador, "600555666"),
     ] {
         let mut s = soci(n, alies, tipus, &[]);
         s.mobil = Some(mobil.parse().unwrap());
@@ -42,7 +42,7 @@ fn amb_socis() -> Entrada {
 }
 
 fn admin(e: &Entrada, nom: &str, dades: Value) {
-    let aina = persona("aina", Rol::Administrador);
+    let aina = persona("Aina", Rol::Administrador);
     e.cataleg
         .executa(&aina, Porta::Web, nom, dades, Mode::Desa)
         .unwrap();
@@ -247,7 +247,7 @@ fn un_enllac_serveix_un_sol_cop_i_obrir_lo_no_el_gasta() {
     assert_eq!(e.acces.obre_enllac(&vell), Ok(None));
     assert_eq!(e.acces.entra(&vell), Ok(None));
     for _ in 0..3 {
-        assert_eq!(e.acces.obre_enllac(&nou), Ok(Some("biel".into())));
+        assert_eq!(e.acces.obre_enllac(&nou), Ok(Some("Biel".into())));
     }
     assert!(e.acces.entra(&nou).unwrap().is_some());
     assert_eq!(e.acces.entra(&nou), Ok(None));
@@ -286,7 +286,7 @@ fn desfer_l_enllac_no_deixa_res() {
         diu(&e, "wa-altre", Some(BIEL), "entrar");
         diu(&e, "wa-biel", None, "entrar");
         let simula = e.cataleg.executa(
-            &persona("aina", Rol::Administrador),
+            &persona("Aina", Rol::Administrador),
             Porta::Web,
             nom,
             dades.clone(),
@@ -343,7 +343,7 @@ fn si_deixa_de_poder_entrar_val_de_seguida() {
     assert_eq!(e.acces.entra(&enllac), Ok(None));
     assert!(diu(&e, "wa-tomeu", None, &codi).contains("no es pot entrar"));
     assert!(diu(&e, "wa-biel", None, "entrar").contains("no es pot entrar"));
-    let aina = persona("aina", Rol::Administrador);
+    let aina = persona("Aina", Rol::Administrador);
     assert!(matches!(
         e.acces.enllac_emergencia(&aina, 2),
         Err(Error::Regla(_))
@@ -355,7 +355,7 @@ fn la_porta_d_emergencia_es_nomes_de_l_administrador_i_queda_apuntada() {
     let e = amb_socis();
     let biel = Qui::Persona {
         soci: 2,
-        alies: "biel".into(),
+        alies: "Biel".into(),
         productor: true,
         rols: vec![Rol::Tresorer],
     };
@@ -367,13 +367,13 @@ fn la_porta_d_emergencia_es_nomes_de_l_administrador_i_queda_apuntada() {
     }
     assert!(e.magatzem.registre().is_empty());
 
-    let aina = persona("aina", Rol::Administrador);
+    let aina = persona("Aina", Rol::Administrador);
     assert!(matches!(
         e.acces.enllac_emergencia(&aina, 9),
         Err(Error::NoTrobat(_))
     ));
     let enllac = e.acces.enllac_emergencia(&aina, 2).unwrap();
-    assert_eq!(enllac.alies, "biel");
+    assert_eq!(enllac.alies, "Biel");
     let sessio = e.acces.entra(&secret(&enllac.adreca)).unwrap().unwrap();
     assert!(matches!(qui_es(&e, &sessio), Identitat::FaltaConfirmar(_)));
     // No comprova el WhatsApp: el primer cop encara s'ha de fer.
@@ -382,14 +382,14 @@ fn la_porta_d_emergencia_es_nomes_de_l_administrador_i_queda_apuntada() {
     assert_eq!(apunt.operacio, "acces.enllac");
     assert_eq!(
         (apunt.qui.as_str(), &apunt.soci),
-        ("aina", &Some((2, "biel".into())))
+        ("Aina", &Some((2, "Biel".into())))
     );
 }
 
 fn com_biel(e: &Entrada, porta: Porta, nom: &str, dades: Value) -> Result<Value, Error> {
     let biel = Qui::Persona {
         soci: 2,
-        alies: "biel".into(),
+        alies: "Biel".into(),
         productor: true,
         rols: vec![],
     };
@@ -415,7 +415,7 @@ fn cadascu_nomes_veu_i_canvia_les_seves_dades() {
     }
     let error = com_biel(&e, Porta::Web, "dades.canvia", json!({"alies": "Tomeu"})).unwrap_err();
     assert!(error.to_string().contains("ja és d'un altre soci"));
-    assert!(!error.to_string().contains('3') && !error.to_string().contains("tomeu"));
+    assert!(!error.to_string().contains('3') && !error.to_string().contains("Tomeu"));
 
     let canviada = com_biel(&e, Porta::Web, "dades.canvia", json!({"nif": "12345678Z"})).unwrap();
     assert!(!canviada.to_string().contains("12345678Z"));
@@ -438,7 +438,7 @@ fn des_de_la_terminal_no_es_confirmen_les_dades() {
 fn l_administrador_veu_qui_s_ha_canviat_el_nif_durant_30_dies() {
     let e = amb_socis();
     let avis = || {
-        let aina = persona("aina", Rol::Administrador);
+        let aina = persona("Aina", Rol::Administrador);
         let llista = e
             .cataleg
             .executa(&aina, Porta::Web, "soci.llista", json!({}), Mode::Simula)

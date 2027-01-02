@@ -171,7 +171,7 @@ impl Fitxa {
         let mobil = personal(s.mobil.as_ref().map(|d| d.revela()));
         let correu = personal(s.correu.as_ref().map(|d| d.revela()));
         let o_res = |valor: &Option<String>| valor.clone().unwrap_or_else(|| "—".to_owned());
-        let mut informe = Informe::nou(format!("Soci {} · {}", s.numero, s.alies.text()))
+        let mut informe = Informe::nou(format!("Soci #{} · {}", s.numero, s.alies.text()))
             .fila(NOM.1, &s.nom)
             .fila(LLINATGES.1, &s.llinatges)
             .fila(NIF.1, o_res(&nif))
@@ -724,7 +724,7 @@ impl Operacio for Llista {
                     concepte += &format!(" · es va canviar el NIF el {quan}");
                 }
                 informe
-                    .fila(concepte, format!("{} · {}", s.soci, s.alies))
+                    .fila(concepte, format!("#{} · {}", s.soci, s.alies))
                     .amb_detall(Mostra::NOM, vec![("soci", s.soci.to_string())])
             })
     }
