@@ -38,7 +38,9 @@ Aprovat per en Pere, després de la crítica dels peixos. Es fa el primer cop qu
 
 Les altres vegades, «entrar» li envia directament l'enllaç d'un sol ús.
 
-**Per què un codi i no un enllaç al correu:** té menys passes, no ensenya cap tros del correu i serveix encara que el telèfon no arribi. Un soci pot amagar el número si es posa un nom d'usuari al WhatsApp, i llavors [Meta només envia un codi intern](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids/). Per això, a la fitxa també s'hi desa aquest codi intern, a més del telèfon.
+**Per què un codi i no un enllaç al correu:** té menys passes, no ensenya cap tros del correu i serveix encara que el telèfon no arribi. Un soci pot amagar el número si es posa un nom d'usuari al WhatsApp, i llavors [Meta només envia un identificador](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids/), que sempre és el mateix per a aquella persona. **Proposta:** desar-lo a la fitxa, perquè no hagi de repetir la comprovació del correu cada vegada.
+
+**El codi que va al correu** es genera cada vegada i no es guarda: només se'n desa una empremta fins que caduca.
 
 **Exemple:** els mòbils de dos socis estan canviats. El primer escriu «entrar», però el codi arriba al correu de l'altre. No hi entra ningú.
 
@@ -53,13 +55,34 @@ Les altres vegades, «entrar» li envia directament l'enllaç d'un sol ús.
 
 **Proposta:** si el soci canvia el seu correu, el nou també s'ha de comprovar amb un enllaç abans de donar-lo per bo.
 
+## Les dades personals
+
+Aprovat per en Pere. S'ha de fer abans de la primera fitxa.
+
+- **Surten tapades sempre,** si no es demana expressament el contrari. Són tipus propis del codi: NIF, telèfon, correu i identificador de WhatsApp.
+- **El catàleg decideix qui les veu,** en un sol lloc:
+
+  | Qui | Què veu dels altres |
+  |---|---|
+  | Soci | Res. De si mateix, tot |
+  | Administrador | Tot |
+  | Tresorer | L'àlies i el telèfon. Els avisos els envia el programa |
+  | Altres rols i agents | L'àlies |
+
+- **El registre de canvis** diu de quin soci es tracta, amb el número i l'àlies, i quina dada ha canviat. No diu el valor d'abans ni el nou.
+- **No surten mai** als missatges d'error, a les adreces web ni al xat.
+- **Una prova** crea un soci inventat i cerca les seves dades a tot el que reben els agents i al registre. Si en troba cap, falla.
+
+Per recuperar un valor canviat per error s'ha d'anar a la còpia de seguretat.
+
 ## La fitxa
 
 El soci pot corregir les seves dades. El repartiment de qui canvia què és una **proposta**:
 
 | Dada | Qui la pot canviar |
 |---|---|
-| Nom, llinatges, NIF i correu | El soci i l'administrador |
+| Número de soci | Ningú: el posa el programa i no canvia mai |
+| Nom, llinatges, àlies, NIF i correu | El soci i l'administrador |
 | Mòbil | Només l'administrador: és la clau per entrar |
 | Tipus de soci, rols i seccions | Només l'administrador: diuen què pot fer |
 | Data d'alta, aportació i baixa | Només l'administrador |
@@ -70,12 +93,6 @@ L'adreça no fa falta. La fitxa ha de poder créixer: més endavant s'hi afegira
 
 Propostes, encara per aprovar:
 
-- **Dades personals.** S'ha de fer abans de la primera fitxa:
-  - El NIF, el telèfon, el correu i el codi intern del WhatsApp són tipus propis del codi, i surten tapats si no es demana expressament el contrari.
-  - El catàleg decideix qui els veu: cada soci, els seus; l'administrador, tots; els agents, cap.
-  - El registre diu quina dada ha canviat i qui ho ha fet, sense el valor d'abans ni el nou.
-  - No surten mai als missatges d'error, a les adreces web ni al xat.
-  - Una prova crea un soci inventat i cerca les seves dades a tot el que reben els agents i al registre. Si en troba cap, falla.
 - **Qui demana cada cosa.** La web i les operacions han de saber quina persona les fa servir. Ara la web sempre fa d'administrador.
 - **L'entrada va devora el catàleg,** i no a dins: un agent no ha de poder demanar cap enllaç.
 - **La baixa i la pèrdua d'un rol valen a l'instant.**
