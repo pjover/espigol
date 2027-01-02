@@ -181,7 +181,7 @@ El que hi ha al catàleg també ho poden demanar els agents. Si fer un enllaç h
 - **Si un soci es canvia el correu,** val de seguida. Si s'equivoca, el torna a canviar ell o l'administrador.
 - **Per canviar dos mòbils entre ells,** se'n buida un primer.
 - **Mòbils i correus es comparen nets:** sense espais, amb el prefix del país i sense distingir majúscules. Un mòbil sense prefix és espanyol.
-- **Dos socis poden tenir el mateix correu, però no el mateix mòbil.** Cada un necessita el seu WhatsApp. Qui no en tengui dependrà dels enllaços d'emergència.
+- **Dos socis poden tenir el mateix correu, però no el mateix mòbil.** El mòbil ha de ser únic per a cada soci: és obligatori, i avui no n'hi ha cap que el comparteixi.
 
 ## Les dades personals
 
@@ -226,7 +226,6 @@ De si mateix, cada soci ho veu tot menys l'identificador, que no surt enlloc.
 | Algú enganya un soci perquè li digui el codi | El correu l'avisa. El risc hi és, i l'acceptam |
 | Un soci amaga el número i no el sap mostrar | La cooperativa l'ajuda. Abans del #28 s'ha de comprovar com es fa |
 | Algú roba el WhatsApp de l'administrador | Veuria i canviaria totes les fitxes, i podria entrar com qualsevol. L'acceptam per ara. S'ha de tornar a mirar abans de portar-hi doblers |
-| Dos socis comparteixen un sol mòbil | El segon no hi pot entrar tot sol. Abans de sortir s'ha de comptar quants n'hi ha |
 | Una fitxa té el mòbil i el correu d'una altra persona | El botó d'entrar diu l'àlies del soci |
 | Només en Pere pot fer enllaços d'emergència | L'acceptam: els socis esperaran |
 
@@ -242,8 +241,7 @@ En Pere encara ho ha d'aprovar:
 6. Un WhatsApp de mentida per fer proves, que no és dins el programa instal·lat.
 7. Els agents no desen mai res, no només els doblers. Amb les fitxes no poden ni fer proves.
 8. El NIF pot ser d'una persona, d'un estranger (NIE) o d'una empresa.
-9. Cada soci necessita el seu propi número de WhatsApp.
-10. Canviar com es preparen unes quantes proves i el que compta una: són a «Proves que s'han de canviar».
+9. Canviar com es preparen unes quantes proves i el que compta una: són a «Proves que s'han de canviar».
 
 ---
 
@@ -447,7 +445,7 @@ En Pere ha aprovat canviar les tres primeres. **Les altres encara les ha d'aprov
 | 1 | Nou: qui demana cada cosa | `Context` i permisos dels agents. `Qui::Persona` encara no canvia |
 | 2 | Nou: fitxes i rols | `Qui` nou, dades tapades, registre sense valors, versió 2 de les taules, operacions de soci i les seves pàgines, `persona_de_terminal` i el primer administrador |
 | 3 | #25: entrar | La resta d'`Acces`, versió 3 de les taules, sessions, desfer l'enllaç, l'avís del NIF, operacions i pàgina de `dades`, porta d'emergència i `make xat` |
-| 4 | #27: desplegar | Abans, les còpies de seguretat (#26). S'ha de comptar quants socis no tenen un WhatsApp propi |
+| 4 | #27: desplegar | Abans, les còpies de seguretat (#26). |
 | 5 | #28: WhatsApp i correu de veres | El servidor SMTP, que ja tenim. L'adreça i la contrasenya es llegeixen de fora del repositori. Abans, comprovar com es torna a mostrar un número amagat |
 
 Els tres primers no depenen de Meta. Amb el tercer acabat, es pot provar tot el camí en aquest ordinador.
