@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use espigol_adaptadors::{MagatzemSqlite, RellotgeDelSistema};
-use espigol_operacions::Cataleg;
+use espigol_operacions::{Acces, Cataleg};
 use espigol_portes::cli::{self, Accio};
 use espigol_portes::{mcp, web};
 
@@ -21,19 +21,19 @@ fn main() -> ExitCode {
 
 fn executa() -> Result<(), Box<dyn Error>> {
     let ordre = cli::llegeix(std::env::args_os())?;
-    let magatzem = MagatzemSqlite::obre(&ordre.dades)?;
-    let cataleg = Arc::new(Cataleg::nou(
-        Arc::new(magatzem),
-        Arc::new(RellotgeDelSistema),
-    ));
+    let magatzem = Arc::new(MagatzemSqlite::obre(&ordre.dades)?);
+    let acces = Acces::nou(magatzem.clone());
+    let cataleg = Arc::new(Cataleg::nou(magatzem, Arc::new(RellotgeDelSistema)));
+    let qui = || acces.persona_de_terminal(ordre.persona.as_deref());
     match ordre.accio {
-        Accio::Operacio {
-            qui,
-            nom,
-            entrada,
-            mode,
-        } => print!("{}", cli::executa(&cataleg, &qui, nom, entrada, mode)?),
-        Accio::Web { qui, port } => motor()?.block_on(web::serveix(cataleg, qui, port))?,
+        Accio::Operacio { nom, entrada, mode } => {
+            print!("{}", cli::executa(&cataleg, &qui()?, nom, entrada, mode)?)
+        }
+        Accio::Web { port } => {
+            let qui = qui()?;
+            qui.es_algu()?;
+            motor()?.block_on(web::serveix(cataleg, qui, port))?;
+        }
         Accio::Mcp => motor()?.block_on(mcp::serveix(cataleg))?,
     }
     Ok(())

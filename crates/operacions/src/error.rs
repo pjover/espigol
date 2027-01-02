@@ -11,10 +11,12 @@ pub enum Error {
         nom: String,
         titol: String,
     },
-    NoEsEnter {
+    /// Una dada que no s'entén. `com` diu com s'ha d'escriure, i mai el que
+    /// s'havia escrit: podria ser una dada personal.
+    MalEscrit {
         nom: String,
         titol: String,
-        text: String,
+        com: String,
     },
     NoTrobat(String),
     /// La petició està ben escrita, però una regla no la deixa fer.
@@ -32,10 +34,7 @@ impl fmt::Display for Error {
             | Self::NoTrobat(m)
             | Self::Regla(m) => f.write_str(m),
             Self::FaltaCamp { nom, .. } => write!(f, "falta «{nom}»"),
-            Self::NoEsEnter { nom, text, .. } => write!(
-                f,
-                "«{nom}» ha de ser un nombre enter, i has escrit «{text}»"
-            ),
+            Self::MalEscrit { nom, com, .. } => write!(f, "«{nom}» no està ben escrit: {com}"),
             Self::Intern(m) => write!(f, "error intern: {m}"),
         }
     }
@@ -44,6 +43,13 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {}
 
 impl Error {
+    /// El que es contesta a qui fa servir la terminal sense dir qui és.
+    pub(crate) fn falta_persona() -> Self {
+        Self::SensePermis(
+            "falta dir qui ets: posa --persona amb el teu número de soci o el teu àlies, o la variable ESPIGOL_PERSONA. Si encara no hi ha cap soci, fes la primera fitxa amb «espigol soci crea»".into(),
+        )
+    }
+
     /// El mateix error, amb els camps dits pel seu títol i no pel nom del codi.
     pub fn amb_titols(self) -> Self {
         match self {
@@ -51,10 +57,10 @@ impl Error {
                 nom: titol.clone(),
                 titol,
             },
-            Self::NoEsEnter { titol, text, .. } => Self::NoEsEnter {
+            Self::MalEscrit { titol, com, .. } => Self::MalEscrit {
                 nom: titol.clone(),
                 titol,
-                text,
+                com,
             },
             altre => altre,
         }

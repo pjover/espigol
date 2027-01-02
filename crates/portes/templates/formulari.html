@@ -19,15 +19,19 @@
 {% endfor %}</table>
 {% if !acabat %}<h2>O canvia alguna cosa</h2>{% endif %}
 {% endif %}
+{% if !accions.is_empty() %}<ul class="operacions">
+{% for (titol, adreca) in accions %}<li><a href="{{ adreca }}">{{ titol }}</a></li>
+{% endfor %}</ul>{% endif %}
 {% if !acabat %}
-<form method="{% if definicio.escriu %}post{% else %}get{% endif %}">
-{% for c in camps %}<label for="{{ c.camp.nom }}">{{ c.camp.titol }}<small>{{ c.camp.descripcio }}</small></label>
-{% if let Some(opcions) = c.opcions %}<select id="{{ c.camp.nom }}" name="{{ c.camp.nom }}"{% if c.camp.obligatori %} required{% endif %}>
-{% for o in opcions %}<option{% if o.as_str() == c.valor %} selected{% endif %}>{{ o }}</option>
+<form method="{% if definicio.escriu && !tria_soci %}post{% else %}get{% endif %}">
+{% for c in camps %}{% if c.amagat %}<input type="hidden" name="{{ c.camp.nom }}" value="{{ c.valor }}"{% if c.desactivat %} disabled{% endif %}>
+{% else %}<label for="{{ c.camp.nom }}">{{ c.camp.titol }}<small>{{ c.camp.descripcio }}</small></label>
+{% if let Some(opcions) = c.opcions %}<select id="{{ c.camp.nom }}" name="{{ c.camp.nom }}"{% if c.camp.obligatori %} required{% endif %}{% if c.desactivat %} disabled{% endif %}>
+{% for o in opcions %}<option{% if o.valor != o.text %} value="{{ o.valor }}"{% endif %}{% if o.valor.as_str() == c.valor %} selected{% endif %}>{{ o.text }}</option>
 {% endfor %}</select>
-{% if opcions.is_empty() %}<p>Encara no hi ha cap any obert.</p>{% endif %}
-{% else %}<input id="{{ c.camp.nom }}" name="{{ c.camp.nom }}" value="{{ c.valor }}" inputmode="{{ c.teclat() }}" autocomplete="off"{% if c.camp.obligatori %} required{% endif %}>
-{% endif %}{% endfor %}<button{% if informe.is_none() %} class="principal"{% endif %}>{% if definicio.escriu %}Comprova{% else %}Mostra{% endif %}</button>
+{% if opcions.is_empty() %}<p>Encara no hi ha cap {% if c.es_any() %}any obert{% else %}soci{% endif %}.</p>{% endif %}
+{% else %}<input id="{{ c.camp.nom }}" name="{{ c.camp.nom }}" value="{{ c.valor }}"{% if c.es_data() %} type="date"{% else %} inputmode="{{ c.teclat() }}"{% endif %} autocomplete="off"{% if c.camp.obligatori && !c.camp.es_pot_buidar %} required{% endif %}{% if c.desactivat %} disabled{% endif %}>
+{% endif %}{% endif %}{% endfor %}<button{% if informe.is_none() %} class="principal"{% endif %}>{% if tria_soci %}Tria el soci{% else if definicio.escriu %}Comprova{% else %}Mostra{% endif %}</button>
 </form>
 {% endif %}
 <p><a class="boto" href="{{ enrere }}">Enrere</a></p>

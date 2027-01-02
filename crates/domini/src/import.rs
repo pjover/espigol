@@ -4,27 +4,14 @@ use std::str::FromStr;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+use crate::MalEscrita;
+
 /// Una quantitat d'euros, amb cèntims exactes.
 ///
 /// Als fitxers i a les peticions s'escriu sempre com a text («1234.56»). Un
 /// nombre JSON no s'accepta, perquè podria haver passat per coma flotant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Import(Decimal);
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ImportDolent(String);
-
-impl fmt::Display for ImportDolent {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "«{}» no és un import. Escriu-lo sense separar els milers i amb dos decimals com a màxim, com 1234,56",
-            self.0
-        )
-    }
-}
-
-impl std::error::Error for ImportDolent {}
 
 impl Import {
     /// Un límit de xifres folgat que evita qualsevol desbordament en sumar.
@@ -40,12 +27,16 @@ impl Import {
 }
 
 impl FromStr for Import {
-    type Err = ImportDolent;
+    type Err = MalEscrita;
 
     /// Accepta la coma o el punt com a separador dels decimals. Els milers no
     /// se separen: «1.234» es rebutja, perquè no se sap què vol dir.
     fn from_str(text: &str) -> Result<Self, Self::Err> {
-        let dolent = || ImportDolent(text.to_owned());
+        let dolent = || {
+            MalEscrita(
+                "ha de ser un import sense separar els milers i amb dos decimals com a màxim, com 1234,56",
+            )
+        };
         let net = text.trim();
         let (negatiu, xifres) = match net.strip_prefix('-') {
             Some(resta) => (true, resta),

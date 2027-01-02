@@ -3,13 +3,14 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use espigol_domini::Any;
+use espigol_domini::{Any, Rol, Soci};
 
-use crate::{Anotacio, Cataleg, Error, Magatzem, Qui, Rellotge, Rol, Transaccio};
+use crate::{Anotacio, Cataleg, Error, Magatzem, Qui, Rellotge, Transaccio};
 
 #[derive(Clone, Default)]
 struct Dades {
     anys: BTreeMap<u16, Any>,
+    socis: BTreeMap<u32, Soci>,
     registre: Vec<Anotacio>,
 }
 
@@ -52,6 +53,19 @@ impl Transaccio for Dades {
         Ok(())
     }
 
+    fn socis(&mut self) -> Result<Vec<Soci>, Error> {
+        Ok(self.socis.values().cloned().collect())
+    }
+
+    fn crea_soci(&mut self, soci: &Soci) -> Result<(), Error> {
+        self.desa_soci(soci)
+    }
+
+    fn desa_soci(&mut self, soci: &Soci) -> Result<(), Error> {
+        self.socis.insert(soci.numero, soci.clone());
+        Ok(())
+    }
+
     fn anota(&mut self, anotacio: &Anotacio) -> Result<(), Error> {
         self.registre.push(anotacio.clone());
         Ok(())
@@ -76,7 +90,19 @@ pub fn cataleg() -> (Cataleg, Arc<MagatzemEnMemoria>) {
 
 pub fn persona(nom: &str, rol: Rol) -> Qui {
     Qui::Persona {
-        nom: nom.to_owned(),
+        soci: 1,
+        alies: nom.to_owned(),
+        productor: false,
         rols: vec![rol],
+    }
+}
+
+/// Un soci productor sense cap rol.
+pub fn productor(nom: &str) -> Qui {
+    Qui::Persona {
+        soci: 2,
+        alies: nom.to_owned(),
+        productor: true,
+        rols: Vec::new(),
     }
 }

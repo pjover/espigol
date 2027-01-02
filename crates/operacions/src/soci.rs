@@ -1,0 +1,671 @@
+//! Les fitxes dels socis. Totes les operacions són només per a
+//! l'administrador.
+
+use std::collections::BTreeSet;
+
+use espigol_domini::{Import, MalEscrita, Rol, Soci, TAPAT};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::camps::llegeix;
+use crate::cataleg::{Apunt, Operacio};
+use crate::{Context, Error, Informe, Permis, Qui, Transaccio};
+
+const ADMINISTRADOR: Permis = Permis::Nomes(&[Rol::Administrador]);
+
+/// El nom al codi i el títol de cada camp de la fitxa.
+type NomCamp = (&'static str, &'static str);
+const NOM: NomCamp = ("nom", "Nom");
+const LLINATGES: NomCamp = ("llinatges", "Llinatges");
+const ALIES: NomCamp = ("alies", "Àlies");
+const NIF: NomCamp = ("nif", "NIF");
+const MOBIL: NomCamp = ("mobil", "Mòbil");
+const CORREU: NomCamp = ("correu", "Correu");
+const TIPUS: NomCamp = ("tipus", "Tipus de soci");
+const ALTA: NomCamp = ("alta", "Data d'alta");
+const APORTACIO: NomCamp = ("aportacio", "Aportació");
+
+fn text(camp: NomCamp, text: &str) -> Result<String, Error> {
+    let net = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if net.is_empty() {
+        return Err(mal_escrit(camp, MalEscrita("no pot quedar en blanc")));
+    }
+    Ok(net)
+}
+
+fn mal_escrit((nom, titol): NomCamp, e: MalEscrita) -> Error {
+    Error::MalEscrit {
+        nom: nom.to_owned(),
+        titol: titol.to_owned(),
+        com: e.to_string(),
+    }
+}
+
+/// Un camp que pot no ser-hi: en blanc vol dir que no hi és.
+fn opcional<T: std::str::FromStr<Err = MalEscrita>>(
+    camp: NomCamp,
+    text: &str,
+) -> Result<Option<T>, Error> {
+    if text.trim().is_empty() {
+        Ok(None)
+    } else {
+        llegeix(camp, text).map(Some)
+    }
+}
+
+fn aportacio(text: &str) -> Result<Option<Import>, Error> {
+    let import: Option<Import> = opcional(APORTACIO, text)?;
+    if import.is_some_and(Import::es_negatiu) {
+        return Err(mal_escrit(APORTACIO, MalEscrita("no pot ser negativa")));
+    }
+    Ok(import)
+}
+
+/// Mira que cap altre soci no tengui el mateix àlies, NIF o mòbil. Diu de qui
+/// és, perquè qui ho llegeix és l'administrador.
+fn comprova_unics(socis: &[Soci], soci: &Soci) -> Result<(), Error> {
+    for altre in socis.iter().filter(|s| s.numero != soci.numero) {
+        let repetit = if altre.alies.clau() == soci.alies.clau() {
+            "aquest àlies"
+        } else if soci.nif.is_some() && altre.nif == soci.nif {
+            "aquest NIF"
+        } else if soci.mobil.is_some() && altre.mobil == soci.mobil {
+            "aquest mòbil"
+        } else {
+            continue;
+        };
+        return Err(Error::Regla(format!(
+            "{repetit} ja és del soci {} ({})",
+            altre.numero,
+            altre.alies.text()
+        )));
+    }
+    Ok(())
+}
+
+fn carrega(t: &mut dyn Transaccio, numero: u32) -> Result<Soci, Error> {
+    t.socis()?
+        .into_iter()
+        .find(|s| s.numero == numero)
+        .ok_or_else(|| Error::NoTrobat(format!("no hi ha cap soci amb el número {numero}")))
+}
+
+fn titols_de_rols(rols: &BTreeSet<Rol>) -> String {
+    if rols.is_empty() {
+        return "cap".to_owned();
+    }
+    let titols: Vec<_> = rols.iter().map(|r| r.titol()).collect();
+    titols.join(", ")
+}
+
+/// Si les dades personals hi surten o no.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Vista {
+    Tapada,
+    Sencera,
+}
+
+/// Una fitxa, a punt per ensenyar. Les claus són els noms dels camps, i per
+/// això un formulari es pot emplenar tot sol.
+#[derive(Serialize)]
+pub(crate) struct Fitxa {
+    soci: u32,
+    versio: u32,
+    nom: String,
+    llinatges: String,
+    alies: String,
+    nif: Option<String>,
+    mobil: Option<String>,
+    correu: Option<String>,
+    tipus: &'static str,
+    alta: String,
+    aportacio: Option<Import>,
+    baixa: Option<String>,
+    rols: Vec<&'static str>,
+    #[serde(skip)]
+    informe: Informe,
+}
+
+impl Fitxa {
+    fn nova(s: &Soci, vista: Vista) -> Self {
+        // L'únic lloc d'on surten les dades personals.
+        let personal = |valor: Option<&str>| {
+            valor.map(|v| match vista {
+                Vista::Sencera => v.to_owned(),
+                Vista::Tapada => TAPAT.to_owned(),
+            })
+        };
+        let nif = personal(s.nif.as_ref().map(|d| d.revela()));
+        let mobil = personal(s.mobil.as_ref().map(|d| d.revela()));
+        let correu = personal(s.correu.as_ref().map(|d| d.revela()));
+        let o_res = |valor: &Option<String>| valor.clone().unwrap_or_else(|| "—".to_owned());
+        let mut informe = Informe::nou(format!("Soci {} · {}", s.numero, s.alies.text()))
+            .fila(NOM.1, &s.nom)
+            .fila(LLINATGES.1, &s.llinatges)
+            .fila(NIF.1, o_res(&nif))
+            .fila(MOBIL.1, o_res(&mobil))
+            .fila(CORREU.1, o_res(&correu))
+            .fila(TIPUS.1, s.tipus.titol())
+            .fila("Rols", titols_de_rols(&s.rols))
+            .fila(ALTA.1, s.alta)
+            .fila(
+                APORTACIO.1,
+                o_res(&s.aportacio.map(|import| import.to_string())),
+            );
+        if let Some(baixa) = s.baixa {
+            informe = informe.fila("De baixa", baixa);
+        }
+        Self {
+            soci: s.numero,
+            versio: s.versio,
+            nom: s.nom.clone(),
+            llinatges: s.llinatges.clone(),
+            alies: s.alies.text().to_owned(),
+            nif,
+            mobil,
+            correu,
+            tipus: s.tipus.codi(),
+            alta: s.alta.iso(),
+            aportacio: s.aportacio,
+            baixa: s.baixa.map(|d| d.iso()),
+            rols: s.rols.iter().map(|r| r.codi()).collect(),
+            informe,
+        }
+    }
+}
+
+/// El resultat de canviar una fitxa, amb el que se n'ha d'apuntar.
+#[derive(Serialize)]
+pub(crate) struct Canviada {
+    fitxa: Fitxa,
+    #[serde(skip)]
+    apunt: Value,
+    #[serde(skip)]
+    informe: Informe,
+}
+
+impl Canviada {
+    fn apunt(&self) -> Apunt {
+        Apunt {
+            soci: Some((self.fitxa.soci, self.fitxa.alies.clone())),
+            entrada: self.apunt.clone(),
+        }
+    }
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub(crate) struct EntradaCrea {
+    /// El nom de fonts
+    #[schemars(title = "Nom")]
+    nom: String,
+    /// Els dos llinatges, o el que hi hagi
+    #[schemars(title = "Llinatges")]
+    llinatges: String,
+    /// El nom curt amb què el coneixeu. No es pot repetir
+    #[schemars(title = "Àlies")]
+    alies: String,
+    /// Amb la lletra. No es pot repetir
+    #[schemars(title = "NIF", extend("x-personal" = true))]
+    nif: Option<String>,
+    /// El del WhatsApp. No es pot repetir
+    #[schemars(title = "Mòbil", extend("x-personal" = true))]
+    mobil: Option<String>,
+    /// On rebrà el codi per entrar el primer cop
+    #[schemars(title = "Correu", extend("x-personal" = true))]
+    correu: Option<String>,
+    /// Productor, patrocinador o col·laborador
+    #[schemars(title = "Tipus de soci", extend("format" = "tipus-soci"))]
+    tipus: String,
+    /// El dia que va entrar a la cooperativa (any-mes-dia)
+    #[schemars(title = "Data d'alta", extend("format" = "date"))]
+    alta: String,
+    /// El que va aportar en fer-se soci, en euros
+    #[schemars(title = "Aportació", extend("format" = "import"))]
+    aportacio: Option<String>,
+}
+
+pub(crate) struct Crea;
+
+impl Operacio for Crea {
+    type Entrada = EntradaCrea;
+    type Sortida = Canviada;
+
+    const NOM: &'static str = "soci.crea";
+    const TITOL: &'static str = "Apuntar un soci";
+    const DESCRIPCIO: &'static str = "Fa la fitxa d'un soci nou.";
+    const PERMIS: Permis = ADMINISTRADOR;
+    const ESCRIU: bool = true;
+    const PER_A_AGENTS: bool = false;
+
+    fn executa(c: &Context, t: &mut dyn Transaccio, e: EntradaCrea) -> Result<Canviada, Error> {
+        let socis = t.socis()?;
+        if *c.qui == Qui::Terminal && !socis.is_empty() {
+            return Err(Error::falta_persona());
+        }
+        let de = |text: &Option<String>| text.clone().unwrap_or_default();
+        let soci = Soci {
+            // Un soci no s'esborra mai: un número no es torna a fer servir.
+            numero: socis.iter().map(|s| s.numero).max().unwrap_or(0) + 1,
+            versio: 1,
+            nom: text(NOM, &e.nom)?,
+            llinatges: text(LLINATGES, &e.llinatges)?,
+            alies: llegeix(ALIES, &e.alies)?,
+            nif: opcional(NIF, &de(&e.nif))?,
+            mobil: opcional(MOBIL, &de(&e.mobil))?,
+            correu: opcional(CORREU, &de(&e.correu))?,
+            tipus: llegeix(TIPUS, &e.tipus)?,
+            alta: llegeix(ALTA, &e.alta)?,
+            aportacio: aportacio(&de(&e.aportacio))?,
+            baixa: None,
+            // Algú ha de poder fer les altres fitxes.
+            rols: if socis.is_empty() {
+                BTreeSet::from([Rol::Administrador])
+            } else {
+                BTreeSet::new()
+            },
+        };
+        comprova_unics(&socis, &soci)?;
+        t.crea_soci(&soci)?;
+        let mut camps = vec![NOM.0, LLINATGES.0, ALIES.0, TIPUS.0, ALTA.0];
+        for (hi_es, camp) in [
+            (soci.nif.is_some(), NIF),
+            (soci.mobil.is_some(), MOBIL),
+            (soci.correu.is_some(), CORREU),
+            (soci.aportacio.is_some(), APORTACIO),
+        ] {
+            if hi_es {
+                camps.push(camp.0);
+            }
+        }
+        let fitxa = Fitxa::nova(&soci, Vista::Tapada);
+        Ok(Canviada {
+            apunt: json!({ "camps": camps }),
+            informe: fitxa.informe.clone(),
+            fitxa,
+        })
+    }
+
+    fn informe(sortida: &Canviada) -> Informe {
+        sortida.informe.clone()
+    }
+
+    fn apunt(_: &Value, sortida: &Canviada) -> Apunt {
+        sortida.apunt()
+    }
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub(crate) struct EntradaCanvia {
+    /// De qui és la fitxa
+    #[schemars(title = "Soci", extend("format" = "soci"))]
+    soci: u32,
+    /// La versió de la fitxa que tens davant. Serveix per no trepitjar el que hagi canviat un altre
+    #[schemars(title = "Versió")]
+    versio: Option<u32>,
+    /// El nom de fonts
+    #[schemars(title = "Nom", extend("x-es-pot-buidar" = true))]
+    nom: Option<String>,
+    /// Els dos llinatges, o el que hi hagi
+    #[schemars(title = "Llinatges", extend("x-es-pot-buidar" = true))]
+    llinatges: Option<String>,
+    /// El nom curt amb què el coneixeu. No es pot repetir
+    #[schemars(title = "Àlies", extend("x-es-pot-buidar" = true))]
+    alies: Option<String>,
+    /// Amb la lletra. No es pot repetir
+    #[schemars(title = "NIF", extend("x-es-pot-buidar" = true, "x-personal" = true))]
+    nif: Option<String>,
+    /// El del WhatsApp. No es pot repetir
+    #[schemars(title = "Mòbil", extend("x-es-pot-buidar" = true, "x-personal" = true))]
+    mobil: Option<String>,
+    /// On rebrà el codi per entrar el primer cop
+    #[schemars(title = "Correu", extend("x-es-pot-buidar" = true, "x-personal" = true))]
+    correu: Option<String>,
+    /// Productor, patrocinador o col·laborador
+    #[schemars(title = "Tipus de soci", extend("format" = "tipus-soci", "x-es-pot-buidar" = true))]
+    tipus: Option<String>,
+    /// El dia que va entrar a la cooperativa (any-mes-dia)
+    #[schemars(title = "Data d'alta", extend("format" = "date", "x-es-pot-buidar" = true))]
+    alta: Option<String>,
+    /// El que va aportar en fer-se soci, en euros
+    #[schemars(title = "Aportació", extend("format" = "import", "x-es-pot-buidar" = true))]
+    aportacio: Option<String>,
+}
+
+pub(crate) struct Canvia;
+
+impl Operacio for Canvia {
+    type Entrada = EntradaCanvia;
+    type Sortida = Canviada;
+
+    const NOM: &'static str = "soci.canvia";
+    const TITOL: &'static str = "Canviar una fitxa";
+    const DESCRIPCIO: &'static str = "Canvia les dades d'un soci. El que no s'hi posa, no es toca; el que es deixa en blanc, s'esborra.";
+    const PERMIS: Permis = ADMINISTRADOR;
+    const ESCRIU: bool = true;
+    const PER_A_AGENTS: bool = false;
+
+    fn executa(_: &Context, t: &mut dyn Transaccio, e: EntradaCanvia) -> Result<Canviada, Error> {
+        let socis = t.socis()?;
+        let vell = carrega(t, e.soci)?;
+        if e.versio.is_some_and(|v| v != vell.versio) {
+            return Err(Error::Regla(
+                "algú ha canviat aquesta fitxa mentre la miraves. Torna enrere, obre-la un altre cop i repassa-la".into(),
+            ));
+        }
+        let mut nou = vell.clone();
+        if let Some(t) = &e.nom {
+            nou.nom = text(NOM, t)?;
+        }
+        if let Some(t) = &e.llinatges {
+            nou.llinatges = text(LLINATGES, t)?;
+        }
+        if let Some(t) = &e.alies {
+            nou.alies = llegeix(ALIES, t)?;
+        }
+        if let Some(t) = &e.nif {
+            nou.nif = opcional(NIF, t)?;
+        }
+        if let Some(t) = &e.mobil {
+            nou.mobil = opcional(MOBIL, t)?;
+        }
+        if let Some(t) = &e.correu {
+            nou.correu = opcional(CORREU, t)?;
+        }
+        if let Some(t) = &e.tipus {
+            nou.tipus = llegeix(TIPUS, t)?;
+        }
+        if let Some(t) = &e.alta {
+            nou.alta = llegeix(ALTA, t)?;
+        }
+        if let Some(t) = &e.aportacio {
+            nou.aportacio = aportacio(t)?;
+        }
+        comprova_unics(&socis, &nou)?;
+        let canvis: Vec<NomCamp> = [
+            (vell.nom != nou.nom, NOM),
+            (vell.llinatges != nou.llinatges, LLINATGES),
+            (vell.alies != nou.alies, ALIES),
+            (vell.nif != nou.nif, NIF),
+            (vell.mobil != nou.mobil, MOBIL),
+            (vell.correu != nou.correu, CORREU),
+            (vell.tipus != nou.tipus, TIPUS),
+            (vell.alta != nou.alta, ALTA),
+            (vell.aportacio != nou.aportacio, APORTACIO),
+        ]
+        .into_iter()
+        .filter_map(|(canvia, camp)| canvia.then_some(camp))
+        .collect();
+        desa(t, &mut nou)?;
+
+        let titols: Vec<_> = canvis.iter().map(|(_, titol)| *titol).collect();
+        let quins = if titols.is_empty() {
+            "res".to_owned()
+        } else {
+            titols.join(", ")
+        };
+        let fitxa = Fitxa::nova(&nou, Vista::Tapada);
+        let mut informe = Informe::nou(fitxa.informe.titol.clone()).fila("Canvia", quins);
+        informe.files.extend(fitxa.informe.files.iter().cloned());
+        let camps: Vec<_> = canvis.iter().map(|(nom, _)| *nom).collect();
+        Ok(Canviada {
+            fitxa,
+            apunt: json!({ "camps": camps }),
+            informe,
+        })
+    }
+
+    fn informe(sortida: &Canviada) -> Informe {
+        sortida.informe.clone()
+    }
+
+    fn apunt(_: &Value, sortida: &Canviada) -> Apunt {
+        sortida.apunt()
+    }
+}
+
+fn desa(t: &mut dyn Transaccio, soci: &mut Soci) -> Result<(), Error> {
+    soci.versio += 1;
+    t.desa_soci(soci)
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub(crate) struct EntradaRols {
+    /// Qui ha de tenir els rols
+    #[schemars(title = "Soci", extend("format" = "soci"))]
+    soci: u32,
+    /// Tots els que ha de tenir, separats per comes: comu, tresorer, administrador. En blanc, cap
+    #[schemars(title = "Rols", extend("x-es-pot-buidar" = true))]
+    rols: String,
+}
+
+pub(crate) struct Rols;
+
+impl Operacio for Rols {
+    type Entrada = EntradaRols;
+    type Sortida = Canviada;
+
+    const NOM: &'static str = "soci.rols";
+    const TITOL: &'static str = "Donar o llevar rols";
+    const DESCRIPCIO: &'static str =
+        "Diu quins rols té un soci. La llista nova substitueix la vella.";
+    const PERMIS: Permis = ADMINISTRADOR;
+    const ESCRIU: bool = true;
+    const PER_A_AGENTS: bool = false;
+
+    fn executa(_: &Context, t: &mut dyn Transaccio, e: EntradaRols) -> Result<Canviada, Error> {
+        let mut soci = carrega(t, e.soci)?;
+        let nous = Rol::llista(&e.rols).map_err(|e| mal_escrit(("rols", "Rols"), e))?;
+        let donats: BTreeSet<Rol> = nous.difference(&soci.rols).copied().collect();
+        let llevats: BTreeSet<Rol> = soci.rols.difference(&nous).copied().collect();
+        soci.rols = nous;
+        desa(t, &mut soci)?;
+        let codis = |rols: &BTreeSet<Rol>| rols.iter().map(|r| r.codi()).collect::<Vec<_>>();
+        let fitxa = Fitxa::nova(&soci, Vista::Tapada);
+        Ok(Canviada {
+            apunt: json!({ "donats": codis(&donats), "llevats": codis(&llevats) }),
+            informe: Informe::nou(fitxa.informe.titol.clone())
+                .fila("Es donen", titols_de_rols(&donats))
+                .fila("Es lleven", titols_de_rols(&llevats))
+                .fila("Li queden", titols_de_rols(&soci.rols)),
+            fitxa,
+        })
+    }
+
+    fn informe(sortida: &Canviada) -> Informe {
+        sortida.informe.clone()
+    }
+
+    fn apunt(_: &Value, sortida: &Canviada) -> Apunt {
+        sortida.apunt()
+    }
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub(crate) struct EntradaBaixa {
+    /// Qui es dona de baixa
+    #[schemars(title = "Soci", extend("format" = "soci"))]
+    soci: u32,
+    /// Només informa: la baixa val de seguida, encara que la data sigui futura (any-mes-dia)
+    #[schemars(title = "Data de la baixa", extend("format" = "date"))]
+    data: String,
+}
+
+pub(crate) struct Baixa;
+
+impl Operacio for Baixa {
+    type Entrada = EntradaBaixa;
+    type Sortida = Canviada;
+
+    const NOM: &'static str = "soci.baixa";
+    const TITOL: &'static str = "Donar de baixa un soci";
+    const DESCRIPCIO: &'static str = "Des d'ara ja no pot entrar. La fitxa no s'esborra.";
+    const PERMIS: Permis = ADMINISTRADOR;
+    const ESCRIU: bool = true;
+    const PER_A_AGENTS: bool = false;
+
+    fn executa(_: &Context, t: &mut dyn Transaccio, e: EntradaBaixa) -> Result<Canviada, Error> {
+        let mut soci = carrega(t, e.soci)?;
+        if soci.baixa.is_some() {
+            return Err(Error::Regla(format!(
+                "el soci {} ja està de baixa",
+                soci.numero
+            )));
+        }
+        soci.baixa = Some(llegeix(("data", "Data de la baixa"), &e.data)?);
+        desa(t, &mut soci)?;
+        let fitxa = Fitxa::nova(&soci, Vista::Tapada);
+        Ok(Canviada {
+            apunt: json!({}),
+            informe: fitxa.informe.clone(),
+            fitxa,
+        })
+    }
+
+    fn informe(sortida: &Canviada) -> Informe {
+        sortida.informe.clone()
+    }
+
+    fn apunt(_: &Value, sortida: &Canviada) -> Apunt {
+        sortida.apunt()
+    }
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub(crate) struct EntradaSoci {
+    /// De qui és la fitxa
+    #[schemars(title = "Soci", extend("format" = "soci"))]
+    soci: u32,
+}
+
+pub(crate) struct Reactiva;
+
+impl Operacio for Reactiva {
+    type Entrada = EntradaSoci;
+    type Sortida = Canviada;
+
+    const NOM: &'static str = "soci.reactiva";
+    const TITOL: &'static str = "Tornar a donar d'alta un soci";
+    const DESCRIPCIO: &'static str = "Lleva la baixa. Conserva els rols que tenia: repassa'ls.";
+    const PERMIS: Permis = ADMINISTRADOR;
+    const ESCRIU: bool = true;
+    const PER_A_AGENTS: bool = false;
+
+    fn executa(_: &Context, t: &mut dyn Transaccio, e: EntradaSoci) -> Result<Canviada, Error> {
+        let mut soci = carrega(t, e.soci)?;
+        if soci.baixa.take().is_none() {
+            return Err(Error::Regla(format!(
+                "el soci {} no està de baixa",
+                soci.numero
+            )));
+        }
+        desa(t, &mut soci)?;
+        let fitxa = Fitxa::nova(&soci, Vista::Tapada);
+        Ok(Canviada {
+            apunt: json!({}),
+            informe: fitxa.informe.clone(),
+            fitxa,
+        })
+    }
+
+    fn informe(sortida: &Canviada) -> Informe {
+        sortida.informe.clone()
+    }
+
+    fn apunt(_: &Value, sortida: &Canviada) -> Apunt {
+        sortida.apunt()
+    }
+}
+
+pub(crate) struct Mostra;
+
+impl Operacio for Mostra {
+    type Entrada = EntradaSoci;
+    type Sortida = Fitxa;
+
+    const NOM: &'static str = "soci.mostra";
+    const TITOL: &'static str = "Mostrar un soci";
+    const DESCRIPCIO: &'static str = "Ensenya la fitxa sencera d'un soci.";
+    const PERMIS: Permis = ADMINISTRADOR;
+    const ESCRIU: bool = false;
+    const PER_A_AGENTS: bool = false;
+
+    fn executa(_: &Context, t: &mut dyn Transaccio, e: EntradaSoci) -> Result<Fitxa, Error> {
+        Ok(Fitxa::nova(&carrega(t, e.soci)?, Vista::Sencera))
+    }
+
+    fn informe(fitxa: &Fitxa) -> Informe {
+        fitxa.informe.clone()
+    }
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub(crate) struct EntradaLlista {}
+
+#[derive(Serialize)]
+pub(crate) struct SociDeLaLlista {
+    soci: u32,
+    alies: String,
+    nom: String,
+    baixa: bool,
+    correu_repetit: bool,
+}
+
+#[derive(Serialize)]
+pub(crate) struct Socis {
+    socis: Vec<SociDeLaLlista>,
+}
+
+pub(crate) struct Llista;
+
+impl Operacio for Llista {
+    type Entrada = EntradaLlista;
+    type Sortida = Socis;
+
+    const NOM: &'static str = "soci.llista";
+    const TITOL: &'static str = "Llistar els socis";
+    const DESCRIPCIO: &'static str = "Diu quins socis hi ha, també els que estan de baixa.";
+    const PERMIS: Permis = ADMINISTRADOR;
+    const ESCRIU: bool = false;
+    const PER_A_AGENTS: bool = false;
+
+    fn executa(_: &Context, t: &mut dyn Transaccio, _: EntradaLlista) -> Result<Socis, Error> {
+        let socis = t.socis()?;
+        let repetit = |s: &Soci| {
+            s.correu.is_some()
+                && socis
+                    .iter()
+                    .any(|a| a.numero != s.numero && a.correu == s.correu)
+        };
+        Ok(Socis {
+            socis: socis
+                .iter()
+                .map(|s| SociDeLaLlista {
+                    soci: s.numero,
+                    alies: s.alies.text().to_owned(),
+                    nom: format!("{} {}", s.nom, s.llinatges),
+                    baixa: s.baixa.is_some(),
+                    correu_repetit: repetit(s),
+                })
+                .collect(),
+        })
+    }
+
+    fn informe(llista: &Socis) -> Informe {
+        llista
+            .socis
+            .iter()
+            .fold(Informe::nou("Socis"), |informe, s| {
+                let mut concepte = s.nom.clone();
+                if s.baixa {
+                    concepte += " · de baixa";
+                }
+                if s.correu_repetit {
+                    concepte += " · té el mateix correu que un altre";
+                }
+                informe
+                    .fila(concepte, format!("{} · {}", s.soci, s.alies))
+                    .amb_detall(Mostra::NOM, vec![("soci", s.soci.to_string())])
+            })
+    }
+}

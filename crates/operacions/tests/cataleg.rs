@@ -1,4 +1,4 @@
-use espigol_operacions::proves::{cataleg, persona};
+use espigol_operacions::proves::{cataleg, persona, productor};
 use espigol_operacions::{Error, Mode, Porta, Qui, Rol};
 use serde_json::{Value, json};
 
@@ -83,7 +83,7 @@ fn un_any_no_s_obre_dos_cops() {
 #[test]
 fn un_soci_no_pot_obrir_cap_any() {
     let (c, _) = cataleg();
-    let soci = persona("Biel", Rol::SociProductor);
+    let soci = productor("Biel");
     for mode in [Mode::Simula, Mode::Desa] {
         assert!(matches!(
             c.executa(&soci, Porta::Web, "any.obre", entrada(), mode),

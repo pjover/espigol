@@ -3,16 +3,20 @@ use std::sync::Arc;
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
-use espigol_operacions::proves::{MagatzemEnMemoria, cataleg, persona};
-use espigol_operacions::{Cataleg, Rol};
+use espigol_operacions::proves::{MagatzemEnMemoria, cataleg, persona, productor};
+use espigol_operacions::{Cataleg, Qui, Rol};
 use espigol_portes::web::{PAGINES, rutes};
 use tower::ServiceExt;
 
 const AQUI: &str = "127.0.0.1:8127";
 
 fn web(rol: Rol) -> (Router, Arc<MagatzemEnMemoria>) {
+    web_de(persona("Aina", rol))
+}
+
+fn web_de(qui: Qui) -> (Router, Arc<MagatzemEnMemoria>) {
     let (c, magatzem) = cataleg();
-    (rutes(Arc::new(c), persona("Aina", rol)), magatzem)
+    (rutes(Arc::new(c), qui), magatzem)
 }
 
 async fn crida(web: &Router, peticio: Request<Body>) -> (StatusCode, String) {
@@ -28,7 +32,11 @@ async fn mira(web: &Router, adreca: &str) -> (StatusCode, String) {
 }
 
 async fn envia(web: &Router, origen: Option<&str>, cos: &str) -> (StatusCode, String) {
-    let mut peticio = Request::post("/operacio/any.obre")
+    envia_a(web, "any.obre", origen, cos).await
+}
+
+async fn envia_a(web: &Router, nom: &str, origen: Option<&str>, cos: &str) -> (StatusCode, String) {
+    let mut peticio = Request::post(format!("/operacio/{nom}"))
         .header("host", AQUI)
         .header("content-type", "application/x-www-form-urlencoded");
     if let Some(origen) = origen {
@@ -117,7 +125,7 @@ async fn el_que_s_escriu_no_es_torna_codi() {
 
 #[tokio::test]
 async fn un_soci_no_veu_les_operacions_d_administrador() {
-    let (web, magatzem) = web(Rol::SociProductor);
+    let (web, magatzem) = web_de(productor("Biel"));
     let (_, html) = mira(&web, "/").await;
     assert!(html.contains("any.mostra") && !html.contains("any.obre"));
     let (codi, _) = envia(&web, D_AQUI, "any=2027&corrent=1&inversio=2&_confirma=si").await;
@@ -213,4 +221,104 @@ async fn el_logo_i_l_estil_surten_del_mateix_programa() {
     }
     assert_eq!(demanats, 7, "cinc de la pàgina i dues lletres");
     assert!(!html.contains("http://") && !html.contains("https://"));
+}
+
+const BIEL: &str = "nom=Biel&llinatges=Inventat&alies=biel&tipus=productor&alta=2021-05-01&nif=12345678Z&mobil=600111222&_confirma=si";
+
+/// Una web amb dos socis: n'Aina és l'1 i en Biel, el 2.
+async fn web_amb_socis() -> (Router, Arc<MagatzemEnMemoria>) {
+    let (web, magatzem) = web(Rol::Administrador);
+    for soci in [
+        "nom=Aina&llinatges=Inventada&alies=aina&tipus=patrocinador&alta=2020-01-31&_confirma=si",
+        BIEL,
+    ] {
+        let (codi, html) = envia_a(&web, "soci.crea", D_AQUI, soci).await;
+        assert_eq!(codi, StatusCode::OK, "{html}");
+    }
+    (web, magatzem)
+}
+
+#[tokio::test]
+async fn de_la_llista_es_va_a_la_fitxa_i_d_alla_a_canviar_la() {
+    let (web, _) = web_amb_socis().await;
+    let (_, llista) = mira(&web, "/operacio/soci.llista").await;
+    assert!(llista.contains(">2 · biel</a>") && !llista.contains("12345678Z"));
+
+    let (_, fitxa) = mira(&web, "/operacio/soci.mostra?soci=2").await;
+    assert!(fitxa.contains("12345678Z") && fitxa.contains("+34600111222"));
+    for nom in ["soci.canvia", "soci.rols", "soci.baixa"] {
+        assert!(fitxa.contains(&format!("href=\"/operacio/{nom}?soci=2\"")));
+    }
+
+    let (_, canvia) = mira(&web, "/operacio/soci.canvia?soci=2").await;
+    for valor in ["Biel", "12345678Z", "+34600111222", "2021-05-01"] {
+        assert!(
+            canvia.contains(&format!("value=\"{valor}\"")),
+            "{valor}: {canvia}"
+        );
+    }
+    assert!(canvia.contains("<option value=\"productor\" selected>Productor"));
+    assert!(canvia.contains("type=\"hidden\" name=\"soci\" value=\"2\""));
+    assert!(!canvia.contains("disabled"));
+}
+
+#[tokio::test]
+async fn sense_triar_el_soci_no_es_pot_canviar_cap_fitxa() {
+    let (web, magatzem) = web_amb_socis().await;
+    let abans = magatzem.registre().len();
+    let (_, html) = mira(&web, "/operacio/soci.canvia").await;
+    assert!(html.contains("Tria el soci") && html.contains("2 · biel"));
+    let desactivats = html.matches(" disabled>").count();
+    assert_eq!(desactivats, 10, "tots els camps menys el soci: {html}");
+
+    // I encara que algú ho enviï igualment.
+    let buida = "soci=2&nom=Gabriel&llinatges=X&alies=biel&nif=&mobil=&_confirma=si";
+    let (codi, _) = envia_a(&web, "soci.canvia", D_AQUI, buida).await;
+    assert_eq!(codi, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(magatzem.registre().len(), abans);
+}
+
+#[tokio::test]
+async fn una_fitxa_es_canvia_i_la_segona_persona_rep_un_avis() {
+    let (web, _) = web_amb_socis().await;
+    let canvi = "soci=2&versio=1&nom=Gabriel&mobil=";
+    let (_, html) = envia_a(&web, "soci.canvia", D_AQUI, canvi).await;
+    assert!(
+        html.contains("Nom, Mòbil") && html.contains("Confirma i desa"),
+        "{html}"
+    );
+    let desa = format!("{canvi}&_confirma=si");
+    let (_, html) = envia_a(&web, "soci.canvia", D_AQUI, &desa).await;
+    assert!(
+        html.contains("Desat.") && html.contains("href=\"/operacio/soci.mostra?soci=2\">Enrere")
+    );
+    let (codi, html) = envia_a(&web, "soci.canvia", D_AQUI, &desa).await;
+    assert_eq!(codi, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(html.contains("algú ha canviat aquesta fitxa"));
+}
+
+#[tokio::test]
+async fn una_dada_personal_no_es_llegeix_mai_d_una_adreca() {
+    let (web, _) = web_amb_socis().await;
+    for nom in ["soci.crea?", "soci.canvia?", "soci.canvia?soci=1&"] {
+        let adreca = format!("/operacio/{nom}nif=00000000T&mobil=699999999&correu=secret");
+        let (_, html) = mira(&web, &adreca).await;
+        for dada in ["00000000T", "699999999", "secret"] {
+            assert!(!html.contains(dada), "{adreca}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn el_navegador_no_guarda_cap_pagina() {
+    let (web, _) = web(Rol::Administrador);
+    for adreca in ["/", "/operacio/soci.llista", "/operacio/no.hi.es"] {
+        let peticio = Request::get(adreca).header("host", AQUI);
+        let resposta = web
+            .clone()
+            .oneshot(peticio.body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(resposta.headers()["cache-control"], "no-store", "{adreca}");
+    }
 }
