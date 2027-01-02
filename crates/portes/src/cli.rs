@@ -7,6 +7,13 @@ use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use espigol_operacions::{Camp, Cataleg, Definicio, Error, Mode, Porta, Qui, Resposta, Rol};
 use serde_json::Value;
 
+/// El commit d'on surt el programa. El posa `make instala`; si es compila a mà,
+/// no se sap.
+const VERSIO: &str = match option_env!("ESPIGOL_VERSIO") {
+    Some(versio) => versio,
+    None => "sense instal·lar",
+};
+
 /// El que s'ha demanat a la terminal.
 pub struct Ordre {
     pub dades: PathBuf,
@@ -105,7 +112,7 @@ fn persona(m: &ArgMatches) -> Result<Qui, Error> {
 fn ordre(definicions: &[Definicio]) -> Command {
     let mut arrel = Command::new("espigol")
         .about("Gestió dels ajuts anuals de la Cooperativa d'Estellencs")
-        .version(env!("CARGO_PKG_VERSION"))
+        .version(VERSIO)
         .subcommand_required(true)
         .arg_required_else_help(true)
         .arg(
