@@ -24,6 +24,38 @@ Ara no hi ha manera de saber qui fa servir la web. Abans d'obrir-la als socis, e
 - Si el telèfon s'apunta malament, les dades d'un soci podrien arribar a un desconegut.
 - El WhatsApp (#28) esperava el desplegament (#27), i aquest esperava el #25. Ara l'entrada necessita el WhatsApp, i s'ha de canviar l'ordre.
 
+## L'alta d'un soci
+
+Aprovada per en Pere:
+
+1. L'administrador crea la fitxa. Les dades que ja són a la v1 s'hi porten.
+2. L'administrador diu al soci que escrigui «entrar» al número d'Espígol.
+3. El programa reconeix el telèfon i li envia un enllaç d'un sol ús, que caduca.
+4. El primer cop, abans d'ensenyar cap dada, l'enllaç demana les tres darreres xifres del NIF. Així, si el telèfon està mal apuntat, el desconegut no veu res.
+5. El soci mira les seves dades, corregeix el que no és bo i les confirma. Llavors ja hi pot fer feina.
+
+## La fitxa
+
+El soci pot corregir les seves dades. El repartiment de qui canvia què és una **proposta**:
+
+| Dada | Qui la pot canviar |
+|---|---|
+| Nom, llinatges, NIF, adreça i correu | El soci i l'administrador |
+| Mòbil | Només l'administrador: és la clau per entrar |
+| Tipus de soci, rols i seccions | Només l'administrador: diuen què pot fer |
+| Data d'alta, aportació i baixa | Només l'administrador |
+
+Les finques no hi entren encara: fan falta per als documents del Consorci, més endavant.
+
+## Ordre de la feina
+
+**Proposta:**
+
+1. Socis i rols: la fitxa, a la terminal i a la web. No depèn de Meta.
+2. Entrar amb l'enllaç, amb un WhatsApp de mentida que l'escriu a la terminal. Tampoc no en depèn.
+3. Desplegar: perquè Meta pugui avisar el programa, ha de ser a internet.
+4. Connectar-hi el WhatsApp de veres, amb el número de prova.
+
 ## Encara per aclarir
 
-- Com és l'alta d'un soci, de principi a final, i quines dades té la fitxa.
+- Què pensen els peixos de tot això.
