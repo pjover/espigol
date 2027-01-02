@@ -33,3 +33,9 @@ ul.operacions li { padding: .75rem 0; border-bottom: 1px solid var(--linia); }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: .6rem 0; text-align: left; font-weight: 400; border-bottom: 1px solid var(--linia); }
 td { padding-left: 1rem; white-space: nowrap; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+h2.apunt { font-size: 1.1rem; margin-top: 2rem; }
+table.canvis { table-layout: fixed; }
+table.canvis thead th { font-weight: 700; }
+table.canvis td { padding-left: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+table.canvis th, table.canvis td { padding-right: .5rem; }
+table.canvis th { overflow-wrap: anywhere; }

@@ -35,6 +35,10 @@ impl Qui {
         Ok(())
     }
 
+    pub(crate) fn es_administrador(&self) -> bool {
+        matches!(self, Self::Persona { rols, .. } if rols.contains(&Rol::Administrador))
+    }
+
     pub fn soci(&self) -> Option<u32> {
         match self {
             Self::Persona { soci, .. } => Some(*soci),

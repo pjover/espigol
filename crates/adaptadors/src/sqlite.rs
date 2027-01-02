@@ -5,13 +5,14 @@ use std::time::Duration;
 
 use espigol_domini::{Any, IdentificadorWhatsApp, Rol, Soci};
 use espigol_operacions::{
-    Anotacio, Codi, Error, Magatzem, MagatzemAcces, Passi, Registre, Transaccio, TransaccioAcces,
+    Anotacio, Codi, Error, Linia, Magatzem, MagatzemAcces, Passi, Registre, Transaccio,
+    TransaccioAcces, Valor,
 };
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
 /// La versió de les taules. Puja cada cop que canvien.
-const VERSIO_TAULES: i64 = 3;
+const VERSIO_TAULES: i64 = 4;
 /// La versió del document JSON d'un any.
 const FORMAT_ANY: i64 = 1;
 
@@ -81,6 +82,17 @@ CREATE TABLE sessions (
     empremta TEXT PRIMARY KEY,
     soci     INTEGER NOT NULL REFERENCES socis (numero),
     caduca   INTEGER NOT NULL
+) STRICT;
+",
+    "
+ALTER TABLE registre ADD COLUMN amb_valors INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE registre_valors (
+    apunt    INTEGER NOT NULL REFERENCES registre (id),
+    camp     TEXT NOT NULL,
+    abans    TEXT,
+    ara      TEXT,
+    personal INTEGER NOT NULL,
+    PRIMARY KEY (apunt, camp)
 ) STRICT;
 ",
 ];
@@ -285,6 +297,54 @@ impl Transaccio for EnCurs<'_> {
             })
             .map_err(intern)
     }
+
+    fn linies(
+        &mut self,
+        soci: Option<u32>,
+        abans_de: Option<i64>,
+        quantes: usize,
+    ) -> Result<Vec<Linia>, Error> {
+        let llegeix = || -> rusqlite::Result<Vec<Linia>> {
+            let mut linies: Vec<Linia> = self
+                .0
+                .prepare(
+                    "SELECT id, quan, qui, porta, operacio, soci, coalesce(soci_alies, ''), amb_valors FROM registre
+                     WHERE (?1 IS NULL OR soci = ?1) AND (?2 IS NULL OR id < ?2) ORDER BY id DESC LIMIT ?3",
+                )?
+                .query_map(params![soci, abans_de, quantes as i64], |f| {
+                    let soci: Option<u32> = f.get(5)?;
+                    let alies = f.get(6)?;
+                    Ok(Linia {
+                        id: f.get(0)?,
+                        quan: f.get(1)?,
+                        qui: f.get(2)?,
+                        porta: f.get(3)?,
+                        operacio: f.get(4)?,
+                        soci: soci.map(|numero| (numero, alies)),
+                        amb_valors: f.get(7)?,
+                        valors: Vec::new(),
+                    })
+                })?
+                .collect::<Result<_, _>>()?;
+            let mut valors = self.0.prepare(
+                "SELECT camp, abans, ara, personal FROM registre_valors WHERE apunt = ?1 ORDER BY rowid",
+            )?;
+            for linia in &mut linies {
+                linia.valors = valors
+                    .query_map([linia.id], |f| {
+                        Ok(Valor {
+                            camp: f.get(0)?,
+                            abans: f.get(1)?,
+                            ara: f.get(2)?,
+                            personal: f.get(3)?,
+                        })
+                    })?
+                    .collect::<Result<_, _>>()?;
+            }
+            Ok(linies)
+        };
+        llegeix().map_err(intern)
+    }
 }
 
 impl Registre for EnCurs<'_> {
@@ -332,8 +392,8 @@ impl Registre for EnCurs<'_> {
     fn anota(&mut self, a: &Anotacio) -> Result<(), Error> {
         self.0
             .execute(
-                "INSERT INTO registre (quan, qui, qui_soci, porta, operacio, soci, soci_alies, entrada)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                "INSERT INTO registre (quan, qui, qui_soci, porta, operacio, soci, soci_alies, entrada, amb_valors)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1)",
                 params![
                     a.quan,
                     a.qui,
@@ -346,6 +406,13 @@ impl Registre for EnCurs<'_> {
                 ],
             )
             .map_err(intern)?;
+        let apunt = self.0.last_insert_rowid();
+        for v in &a.valors {
+            self.fes(
+                "INSERT INTO registre_valors (apunt, camp, abans, ara, personal) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![apunt, v.camp, v.abans, v.ara, v.personal],
+            )?;
+        }
         Ok(())
     }
 }

@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use espigol_adaptadors::{AtzarDelSistema, MagatzemSqlite};
 use espigol_domini::{Rol, Soci};
-use espigol_operacions::{Atzar, Codi, Error, Magatzem, MagatzemAcces, Passi};
+use espigol_operacions::{Anotacio, Atzar, Codi, Error, Magatzem, MagatzemAcces, Passi, Valor};
 use rusqlite::Connection;
 
 /// Un fitxer de dades que s'esborra quan acaba la prova.
@@ -270,4 +270,49 @@ fn l_atzar_no_es_repeteix() {
     AtzarDelSistema.omple(&mut a).unwrap();
     AtzarDelSistema.omple(&mut b).unwrap();
     assert_ne!(a, b);
+}
+
+#[test]
+fn el_registre_torna_els_valors_i_sap_quines_linies_son_velles() {
+    let fitxer = Fitxer::nou("registre");
+    Connection::open(fitxer.ruta())
+        .unwrap()
+        .execute_batch(VERSIO_1)
+        .unwrap();
+    let m = fitxer.obre().unwrap();
+    let valor = |camp: &str, abans: Option<&str>, personal| Valor {
+        camp: camp.into(),
+        abans: abans.map(Into::into),
+        ara: Some("nou".into()),
+        personal,
+    };
+    let valors = vec![
+        valor("nom", Some("vell"), false),
+        valor("alies", None, true),
+    ];
+    m.transaccio(true, &mut |t| {
+        t.crea_soci(&soci())?;
+        t.anota(&Anotacio {
+            quan: 9,
+            qui: "Aina".into(),
+            qui_soci: Some(7),
+            porta: "web",
+            operacio: "soci.canvia",
+            soci: Some((7, "Àngela".into())),
+            entrada: serde_json::json!({}),
+            valors: valors.clone(),
+        })
+    })
+    .unwrap();
+    m.transaccio(false, &mut |t| {
+        let linies = t.linies(None, None, 10)?;
+        assert_eq!(linies.iter().map(|l| l.id).collect::<Vec<_>>(), [2, 1]);
+        assert!(linies[0].amb_valors && linies[0].valors == valors);
+        assert!(!linies[1].amb_valors && linies[1].valors.is_empty());
+        assert_eq!(t.linies(Some(7), None, 10)?.len(), 1);
+        assert_eq!(t.linies(None, Some(2), 10)?[0].id, 1);
+        assert_eq!(t.linies(None, None, 1)?.len(), 1);
+        Ok(())
+    })
+    .unwrap();
 }

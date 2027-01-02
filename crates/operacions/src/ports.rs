@@ -49,6 +49,15 @@ pub trait Transaccio: Registre {
         camp: &str,
         des_de: i64,
     ) -> Result<BTreeMap<u32, i64>, Error>;
+    /// Les línies del registre, de la més nova a la més vella. Si es diu un
+    /// soci, només els canvis fets a la seva fitxa. Si es diu un número de
+    /// línia, només les d'abans.
+    fn linies(
+        &mut self,
+        soci: Option<u32>,
+        abans_de: Option<i64>,
+        quantes: usize,
+    ) -> Result<Vec<Linia>, Error>;
 }
 
 /// On `Acces` desa les seves coses. És el mateix lloc que el del catàleg, però
@@ -118,8 +127,44 @@ pub struct Anotacio {
     pub operacio: &'static str,
     /// El número i l'àlies del soci afectat.
     pub soci: Option<(u32, String)>,
-    /// El que l'operació diu que s'ha d'apuntar. Mai cap dada personal.
+    /// El que l'operació diu que s'ha d'apuntar. Mai cap dada personal: van a
+    /// `valors`, que és d'on es poden esborrar.
     pub entrada: Value,
+    pub valors: Vec<Valor>,
+}
+
+/// Una dada que ha canviat: què hi havia abans i què hi ha ara, tal com
+/// s'ensenya. `None` vol dir que no hi havia res.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Valor {
+    /// El nom de la dada al codi.
+    pub camp: String,
+    pub abans: Option<String>,
+    pub ara: Option<String>,
+    /// Si és una dada personal, que al cap d'un temps s'ha d'esborrar.
+    pub personal: bool,
+}
+
+/// Mai no ensenya els valors: podrien acabar en un missatge d'error.
+impl fmt::Debug for Valor {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Valor")
+            .field("camp", &self.camp)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Una línia del registre, tal com es llegeix.
+pub struct Linia {
+    pub id: i64,
+    pub quan: i64,
+    pub qui: String,
+    pub porta: String,
+    pub operacio: String,
+    pub soci: Option<(u32, String)>,
+    /// Les línies velles no desaven cap valor.
+    pub amb_valors: bool,
+    pub valors: Vec<Valor>,
 }
 
 impl fmt::Debug for Anotacio {

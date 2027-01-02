@@ -16,7 +16,7 @@ use axum::routing::{get, post};
 use axum::{Extension, Router};
 use espigol_operacions::{
     Acces, Camp, Cataleg, Definicio, Error, Fila, Identitat, Informe, Mode, Porta, Qui, Resposta,
-    TipusCamp, TipusSoci,
+    Seccio, TipusCamp, TipusSoci,
 };
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
@@ -30,6 +30,8 @@ pub enum Pagina {
     Fitxa,
     /// S'emplena amb les dades de qui la mira, i es desa amb un sol botó.
     MevesDades,
+    /// El registre: surt de seguida, i damunt es pot triar un soci.
+    Registre,
 }
 
 /// La pàgina de cada operació. Una operació que no hi sigui no surt a la web, i
@@ -47,6 +49,7 @@ pub const PAGINES: &[(&str, Pagina)] = &[
     ("soci.rols", Pagina::Fitxa),
     ("soci.baixa", Pagina::Formulari),
     ("soci.reactiva", Pagina::Formulari),
+    ("registre.mostra", Pagina::Registre),
 ];
 
 /// El nom del botó de confirmar. El guió baix evita que sigui el d'una dada.
@@ -326,6 +329,9 @@ async fn consulta(
     };
     // Una dada personal no ha d'anar mai a una adreça: queden desades pertot.
     valors.retain(|nom, _| !definicio.camps.iter().any(|c| c.nom == *nom && c.personal));
+    if pagina(definicio.nom) == Some(Pagina::Registre) {
+        return registre(&estat, definicio, &valors).await;
+    }
     if pagina(definicio.nom) == Some(Pagina::Fitxa) {
         // Aquí, de l'adreça només interessa de qui és la fitxa.
         valors.retain(|nom, _| nom == SOCI || nom == DES_DE);
@@ -362,7 +368,8 @@ async fn envia(
     };
     // Sense haver carregat la fitxa, un camp en blanc esborraria la dada.
     let pagina = pagina(definicio.nom);
-    if pagina != Some(Pagina::Formulari) && !te_valor(&valors, VERSIO) {
+    let amb_versio = [Pagina::Fitxa, Pagina::MevesDades].map(Some);
+    if amb_versio.contains(&pagina) && !te_valor(&valors, VERSIO) {
         let text = if pagina == Some(Pagina::Fitxa) {
             "primer has de triar el soci"
         } else {
@@ -571,6 +578,32 @@ async fn formulari(
     pinta(codi, &pagina)
 }
 
+/// El registre de canvis, amb els més nous primer.
+async fn registre(estat: &Estat, definicio: &Definicio, valors: &Valors) -> Response {
+    let resposta = match demana(estat, definicio, valors, Mode::Simula).await {
+        Ok(r) => r,
+        Err(e) => return pagina_d_error(&e),
+    };
+    let socis = match opcions(estat, TipusCamp::Soci).await {
+        Ok(socis) => socis.unwrap_or_default(),
+        Err(e) => return pagina_d_error(&e),
+    };
+    let soci = valors.get(SOCI).map_or("", |s| s.trim());
+    let pagina = PaginaRegistre {
+        definicio,
+        mes_antics: resposta.dades["abans_de"].as_i64(),
+        linies: resposta.informe.seccions,
+        enrere: if soci.is_empty() {
+            "/".to_owned()
+        } else {
+            format!("/operacio/soci.mostra?soci={soci}")
+        },
+        socis,
+        soci,
+    };
+    pinta(StatusCode::OK, &pagina)
+}
+
 /// El que es pot fer amb el soci que es mostra.
 fn accions_de_soci(
     estat: &Estat,
@@ -588,7 +621,7 @@ fn accions_de_soci(
     estat
         .cataleg
         .definicions_per_a(&estat.qui)
-        .filter(|d| ["soci.canvia", "soci.rols", baixa].contains(&d.nom))
+        .filter(|d| ["soci.canvia", "soci.rols", baixa, "registre.mostra"].contains(&d.nom))
         .map(|d| (d.titol, format!("/operacio/{}?soci={soci}", d.nom)))
         .collect()
 }
@@ -716,6 +749,19 @@ struct Formulari<'a> {
     error: Option<String>,
     confirma: &'static str,
     des_de: &'static str,
+}
+
+#[derive(Template)]
+#[template(path = "registre.html")]
+struct PaginaRegistre<'a> {
+    definicio: &'a Definicio,
+    socis: Vec<Opcio>,
+    /// El que s'ha triat. En blanc, tots.
+    soci: &'a str,
+    linies: Vec<Seccio>,
+    /// Si n'hi ha de més antics, des d'on s'han de demanar.
+    mes_antics: Option<i64>,
+    enrere: String,
 }
 
 #[derive(Template)]

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titol %}{{ definicio.titol }} · Espígol{% endblock %}
+{% block franja %}<h1>{{ definicio.titol }}</h1>
+<p>{{ definicio.descripcio }}</p>{% endblock %}
+{% block cos %}
+<form method="get">
+<label for="soci">Soci<small>Només els canvis fets a la seva fitxa</small></label>
+<select id="soci" name="soci"><option value="">Tots</option>
+{% for o in socis %}<option value="{{ o.valor }}"{% if o.valor.as_str() == soci.trim() %} selected{% endif %}>{{ o.text }}</option>
+{% endfor %}</select>
+<button>Mostra</button>
+</form>
+{% for l in linies %}<section>
+<h2 class="apunt">{{ l.titol }}</h2>
+{% if let Some(text) = l.text %}<p>{{ text }}</p>
+{% endif %}{% if !l.files.is_empty() %}<table class="canvis">
+<thead><tr>{% for c in l.columnes %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
+{% for fila in l.files %}<tr>{% for c in fila %}{% if loop.first %}<th scope="row">{{ c }}</th>{% else %}<td>{{ c }}</td>{% endif %}{% endfor %}</tr>
+{% endfor %}</table>
+{% endif %}</section>
+{% else %}<p>No hi ha cap canvi.</p>
+{% endfor %}
+<form method="get"><input type="hidden" name="soci" value="{{ soci }}"><input type="hidden" name="abans_de" value="{% if let Some(id) = mes_antics %}{{ id }}{% endif %}">
+{% if mes_antics.is_some() %}<button>Canvis més antics</button>{% endif %}</form>
+<p><a class="boto" href="{{ enrere }}">Enrere</a></p>
+{% endblock %}

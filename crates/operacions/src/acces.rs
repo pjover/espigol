@@ -7,10 +7,15 @@ use espigol_domini::{Correu, IdentificadorWhatsApp, Rol, Soci, Telefon, TipusSoc
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
+use crate::soci::{NomCamp, WHATSAPP, si_o_no};
 use crate::{
     Anotacio, Atzar, Codi, Error, MagatzemAcces, Missatger, Passi, Porta, Qui, Rellotge,
-    TransaccioAcces,
+    TransaccioAcces, Valor,
 };
+
+/// El nom i el títol amb què surten al registre: no són al catàleg.
+pub(crate) const FES_ENLLAC: NomCamp = ("acces.enllac", "Fer un enllaç d'emergència");
+pub(crate) const COMPROVA_WHATSAPP: NomCamp = ("acces.whatsapp", "Comprovar el WhatsApp");
 
 const MINUT: i64 = 60;
 const HORA: i64 = 60 * MINUT;
@@ -274,7 +279,18 @@ impl Acces {
         // També esborra aquest codi, i treu qui hi hagués entrat abans.
         t.desfes_whatsapp(soci.numero)?;
         t.enllaca_whatsapp(soci.numero, de)?;
-        self.anota(t, &qui_es(&soci), Porta::WhatsApp, "acces.whatsapp", &soci)?;
+        let valors = if soci.whatsapp.is_some() {
+            Vec::new()
+        } else {
+            vec![Valor {
+                camp: WHATSAPP.0.to_owned(),
+                abans: Some(si_o_no(false).to_owned()),
+                ara: Some(si_o_no(true).to_owned()),
+                personal: false,
+            }]
+        };
+        let qui = qui_es(&soci);
+        self.anota(t, &qui, Porta::WhatsApp, COMPROVA_WHATSAPP.0, &soci, valors)?;
         self.contesta_enllac(t, &soci)
     }
 
@@ -285,6 +301,7 @@ impl Acces {
         porta: Porta,
         operacio: &'static str,
         soci: &Soci,
+        valors: Vec<Valor>,
     ) -> Result<(), Error> {
         t.anota(&Anotacio {
             quan: self.rellotge.ara(),
@@ -294,6 +311,7 @@ impl Acces {
             operacio,
             soci: Some((soci.numero, soci.alies.text().to_owned())),
             entrada: json!({}),
+            valors,
         })
     }
 
@@ -429,7 +447,7 @@ impl Acces {
                     soci.alies.text()
                 )));
             }
-            self.anota(t, qui, Porta::Cli, "acces.enllac", &soci)?;
+            self.anota(t, qui, Porta::Cli, FES_ENLLAC.0, &soci, Vec::new())?;
             enllac = Some(self.fes_enllac(t, &soci)?);
             Ok(())
         })?;
