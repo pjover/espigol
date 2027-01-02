@@ -9,6 +9,7 @@ use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::{iter, thread, time::Duration};
 
+use age::secrecy::ExposeSecret;
 use age::{Decryptor, Encryptor, Identity, Recipient, pq};
 use espigol_domini::copies_que_sobren;
 use espigol_operacions::{
@@ -68,6 +69,22 @@ pub struct Recuperada {
     pub adjunts: usize,
     pub codi: String,
     pub avisos: Vec<String>,
+}
+
+/// Les dues claus de les còpies. Qui té la que obre ho pot llegir tot: per això
+/// no es pot escriure amb `{:?}`.
+pub struct Claus {
+    pub tanca: String,
+    pub obre: String,
+}
+
+/// Fa dues claus noves. No les desa enlloc.
+pub fn claus_noves() -> Claus {
+    let obre = pq::Identity::generate();
+    Claus {
+        tanca: obre.to_public().to_string(),
+        obre: obre.to_string().expose_secret().to_owned(),
+    }
 }
 
 /// Un fitxer o una carpeta a mitges, que s'esborra si no s'arriba al final.

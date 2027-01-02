@@ -49,6 +49,8 @@ pub enum Accio {
         carpeta: PathBuf,
         clau: PathBuf,
     },
+    /// Tampoc no necessita dades: es fa a l'ordinador de qui tendrà la clau.
+    FesClaus,
     RecuperaCopia {
         fitxer: PathBuf,
         carpeta: PathBuf,
@@ -88,6 +90,7 @@ pub fn llegeix(arguments: impl IntoIterator<Item = OsString>) -> Result<Ordre, E
         Some((grup, sub)) => {
             let (accio, valors) = sub.subcommand().expect("clap obliga a posar-la");
             let de_copies = match (grup, accio) {
+                ("copia", "claus") => Some(Accio::FesClaus),
                 ("copia", "fes") => Some(Accio::FesCopia {
                     carpeta: ruta(valors, "a"),
                     clau: ruta(valors, "clau"),
@@ -126,7 +129,7 @@ pub fn llegeix(arguments: impl IntoIterator<Item = OsString>) -> Result<Ordre, E
 /// Hi afegeix el que es pot dir a totes les ordres.
 fn acaba(m: &ArgMatches, accio: Accio) -> Result<Ordre, Error> {
     let dades = m.get_one::<PathBuf>("dades").cloned();
-    if dades.is_none() && !matches!(accio, Accio::RecuperaCopia { .. }) {
+    if dades.is_none() && !matches!(accio, Accio::RecuperaCopia { .. } | Accio::FesClaus) {
         return Err(Error::DadesIncorrectes(
             "falta dir on són les dades: posa --dades FITXER o la variable ESPIGOL_DADES".into(),
         ));
@@ -188,6 +191,10 @@ fn ordres_de_copies() -> Command {
             .help(ajuda)
     };
     grup("copia")
+        .subcommand(
+            Command::new("claus")
+                .about("Fa les dues claus de les còpies i les ensenya. No les desa enlloc"),
+        )
         .subcommand(
             Command::new("fes")
                 .about("Fa una còpia de seguretat tancada amb una clau, i esborra les que sobren")
@@ -354,13 +361,14 @@ mod proves {
     }
 
     #[test]
-    fn nomes_recuperar_una_copia_va_sense_dades() {
+    fn nomes_fer_claus_i_recuperar_una_copia_van_sense_dades() {
         let demana = |ordre: &[&str]| {
             let arguments = iter::once("espigol").chain(ordre.iter().copied());
             llegeix(arguments.map(OsString::from))
         };
         // Si qui fa la prova té la variable posada, no es pot comprovar.
         if std::env::var_os("ESPIGOL_DADES").is_none() {
+            assert!(demana(&["copia", "claus"]).is_ok());
             assert!(demana(&["copia", "recupera", "x.age", "--a", "y"]).is_ok());
             assert!(demana(&["copia", "fes", "--a", "x", "--clau", "y"]).is_err());
             assert!(demana(&["copia", "mostra"]).is_err());

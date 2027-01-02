@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use age::secrecy::ExposeSecret;
 use age::{Encryptor, Recipient, pq};
-use espigol_adaptadors::copia::{Feta, Recuperada, fes, recupera};
+use espigol_adaptadors::copia::{Feta, Recuperada, claus_noves, fes, recupera};
 use espigol_adaptadors::{AtzarDelSistema, MagatzemSqlite};
 use espigol_operacions::proves::{RellotgeFix, persona};
 use espigol_operacions::{Cataleg, Error, Magatzem, MagatzemAcces, Mode, Passi, Porta, Qui, Rol};
@@ -399,6 +399,16 @@ fn un_paquet_amb_coses_estranyes_no_s_obre() {
         assert!(!m.carpeta.join("fora.txt").exists());
         m.sense_restes();
     }
+}
+
+#[test]
+fn les_claus_noves_serveixen_per_tancar_i_per_obrir() {
+    let m = Maquina::plena("claus-noves");
+    let claus = claus_noves();
+    fs::write(m.carpeta.join("tanca.txt"), &claus.tanca).unwrap();
+    let feta = m.fes(ARA).unwrap();
+    recupera(&feta.fitxer, &m.recuperada(), || Ok(claus.obre.clone())).unwrap();
+    assert_ne!(claus_noves().obre, claus.obre);
 }
 
 /// El paquet i la clau de `tests/eina-oficial` són inventats, i s'han fet amb
