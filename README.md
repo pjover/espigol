@@ -19,6 +19,24 @@ Aquesta és la versió 2. Es fa de nou, en Rust. Mentre no doni els mateixos nú
 | `docs/esborranys/` | Dissenys que encara es discuteixen |
 | `docs/dissenys/` | Dissenys aprovats, amb la data i el perquè |
 
+## Provar-ho
+
+Cal tenir [Rust](https://rustup.rs). Totes les proves:
+
+```bash
+cargo test --workspace
+```
+
+Obrir un any inventat i veure'l a la web:
+
+```bash
+export ESPIGOL_DADES=prova.db ESPIGOL_PERSONA=Aina
+cargo run -- any obre --any 2027 --corrent 1000 --inversio 2000 --confirma
+cargo run -- web
+```
+
+Sense `--confirma`, l'ordre només diu com quedaria. La web encara no demana qui ets, i per això només s'obre des del mateix ordinador.
+
 ## Llicència
 
 GPL-3.0. Vegeu [LICENSE](LICENSE).

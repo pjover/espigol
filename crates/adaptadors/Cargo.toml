@@ -1,0 +1,15 @@
+[package]
+name = "espigol-adaptadors"
+description = "El que s'endolla als ports: la base de dades i el rellotge"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+espigol-domini.workspace = true
+espigol-operacions.workspace = true
+rusqlite.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

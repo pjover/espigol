@@ -1,0 +1,283 @@
+//! El programa de veres, de punta a punta: amb el seu fitxer de dades i les
+//! tres portes.
+
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpStream;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Output, Stdio};
+
+use serde_json::{Value, json};
+
+/// Una carpeta que s'esborra quan acaba la prova.
+struct Carpeta(PathBuf);
+
+impl Carpeta {
+    fn nova(nom: &str) -> Self {
+        let ruta =
+            Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{nom}-{}", std::process::id()));
+        std::fs::create_dir_all(&ruta).unwrap();
+        Self(ruta)
+    }
+
+    fn dades(&self) -> PathBuf {
+        self.0.join("prova.db")
+    }
+
+    fn espigol(&self, arguments: &[&str]) -> Command {
+        let mut ordre = Command::new(env!("CARGO_BIN_EXE_espigol"));
+        ordre
+            .args(arguments)
+            .env("ESPIGOL_DADES", self.dades())
+            .env("ESPIGOL_PERSONA", "Aina");
+        ordre
+    }
+
+    fn executa(&self, arguments: &[&str]) -> Output {
+        self.espigol(arguments).output().unwrap()
+    }
+}
+
+impl Drop for Carpeta {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Un programa engegat, que s'atura quan acaba la prova encara que falli.
+struct Engegat(Child);
+
+impl Drop for Engegat {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+const OBRE: [&str; 8] = [
+    "any",
+    "obre",
+    "--any",
+    "2027",
+    "--corrent",
+    "1234,56",
+    "--inversio",
+    "2000",
+];
+
+fn text(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes).into_owned()
+}
+
+#[test]
+fn un_any_obert_per_la_cli_es_veu_igual_a_la_web_i_al_mcp() {
+    let carpeta = Carpeta::nova("portes");
+
+    let simulat = carpeta.executa(&OBRE);
+    assert!(simulat.status.success(), "{}", text(&simulat.stderr));
+    assert!(text(&simulat.stdout).contains("no s'ha desat res"));
+    assert!(
+        !carpeta
+            .executa(&["any", "mostra", "--any", "2027"])
+            .status
+            .success()
+    );
+
+    let desat = carpeta.executa(&[&OBRE[..], &["--confirma"]].concat());
+    assert!(
+        text(&desat.stdout).contains("Desat."),
+        "{}",
+        text(&desat.stderr)
+    );
+
+    let cli = text(&carpeta.executa(&["any", "mostra", "--any", "2027"]).stdout);
+    for import in ["1.234,56 €", "2.000,00 €"] {
+        assert!(cli.contains(import), "CLI: {cli}");
+    }
+
+    let html = per_la_web(&carpeta, "/operacio/any.mostra?any=2027");
+    for import in ["1.234,56 €", "2.000,00 €"] {
+        assert!(html.contains(import), "web: {html}");
+    }
+
+    let [eines, vist, simulat] = pel_mcp(&carpeta);
+    assert_eq!(eines["result"]["tools"].as_array().unwrap().len(), 3);
+    assert_eq!(
+        vist["result"]["structuredContent"]["limits"],
+        json!({"corrent": "1234.56", "inversio": "2000.00"})
+    );
+    assert_eq!(vist["result"]["content"][0]["text"], cli);
+    assert_ne!(simulat["result"]["isError"], true, "{simulat}");
+    assert!(
+        !carpeta
+            .executa(&["any", "mostra", "--any", "2028"])
+            .status
+            .success(),
+        "el MCP no ha de desar l'any que ha simulat"
+    );
+
+    let db = rusqlite::Connection::open(carpeta.dades()).unwrap();
+    let registre: (i64, String, String) = db
+        .query_row("SELECT count(*), qui, porta FROM registre", [], |f| {
+            Ok((f.get(0)?, f.get(1)?, f.get(2)?))
+        })
+        .unwrap();
+    assert_eq!(registre, (1, "Aina".into(), "cli".into()));
+}
+
+#[test]
+fn llista_els_anys_del_mes_nou_al_mes_vell() {
+    let carpeta = Carpeta::nova("llista");
+    for any in ["2027", "2029", "2028"] {
+        let mut ordre = OBRE;
+        ordre[3] = any;
+        carpeta.executa(&[&ordre[..], &["--confirma"]].concat());
+    }
+    let llista = text(&carpeta.executa(&["any", "llista"]).stdout);
+    let posicio = |any| llista.find(any).unwrap_or_else(|| panic!("{llista}"));
+    assert!(posicio("2029") < posicio("2028") && posicio("2028") < posicio("2027"));
+}
+
+#[test]
+fn s_ha_de_dir_qui_ets() {
+    let carpeta = Carpeta::nova("persona");
+    let sortida = carpeta
+        .espigol(&OBRE)
+        .env_remove("ESPIGOL_PERSONA")
+        .output()
+        .unwrap();
+    assert!(!sortida.status.success());
+    assert!(text(&sortida.stderr).contains("--persona"));
+}
+
+#[test]
+fn si_dos_obren_el_mateix_any_alhora_nomes_en_guanya_un() {
+    let carpeta = Carpeta::nova("alhora");
+    carpeta.executa(&["any", "mostra", "--any", "2027"]);
+    let ordre = [&OBRE[..], &["--confirma"]].concat();
+    let fills: Vec<Child> = (0..8)
+        .map(|_| {
+            carpeta
+                .espigol(&ordre)
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap()
+        })
+        .collect();
+    let sortides: Vec<Output> = fills
+        .into_iter()
+        .map(|f| f.wait_with_output().unwrap())
+        .collect();
+    assert_eq!(sortides.iter().filter(|s| s.status.success()).count(), 1);
+    for s in sortides.iter().filter(|s| !s.status.success()) {
+        assert!(
+            text(&s.stderr).contains("ja està obert"),
+            "{}",
+            text(&s.stderr)
+        );
+    }
+}
+
+#[test]
+fn unes_dades_rompudes_no_es_donen_per_bones() {
+    let carpeta = Carpeta::nova("rompudes");
+    carpeta.executa(&[&OBRE[..], &["--confirma"]].concat());
+    let db = rusqlite::Connection::open(carpeta.dades()).unwrap();
+    db.execute(
+        "UPDATE anys SET document = replace(document, '1234.56', '-1.00')",
+        [],
+    )
+    .unwrap();
+    let sortida = carpeta.executa(&["any", "mostra", "--any", "2027"]);
+    assert!(!sortida.status.success());
+    assert!(text(&sortida.stderr).contains("no pot ser negatiu"));
+}
+
+/// Les fletxes de `docs/arquitectura.md`: de qui pot dependre cada crate.
+#[test]
+fn cada_crate_nomes_depen_de_qui_toca() {
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    for (nom, prohibits) in [
+        ("domini", &["operacions", "portes", "adaptadors"][..]),
+        ("operacions", &["portes", "adaptadors"]),
+        ("portes", &["adaptadors"]),
+        ("adaptadors", &["portes"]),
+    ] {
+        let manifest = std::fs::read_to_string(crates.join(nom).join("Cargo.toml")).unwrap();
+        for prohibit in prohibits {
+            assert!(
+                !manifest.contains(&format!("\nespigol-{prohibit}")),
+                "{nom} no pot dependre de {prohibit}"
+            );
+        }
+    }
+}
+
+fn per_la_web(carpeta: &Carpeta, adreca: &str) -> String {
+    let fill = carpeta
+        .espigol(&["web", "--port", "0"])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut fill = Engegat(fill);
+    let mut linia = String::new();
+    BufReader::new(fill.0.stdout.take().unwrap())
+        .read_line(&mut linia)
+        .unwrap();
+    let amfitrio = linia.trim().rsplit_once("http://").unwrap().1;
+    let mut connexio = TcpStream::connect(amfitrio).unwrap();
+    write!(
+        connexio,
+        "GET {adreca} HTTP/1.1\r\nHost: {amfitrio}\r\nConnection: close\r\n\r\n"
+    )
+    .unwrap();
+    let mut resposta = String::new();
+    connexio.read_to_string(&mut resposta).unwrap();
+    assert!(resposta.starts_with("HTTP/1.1 200"), "{resposta}");
+    resposta
+}
+
+/// Fa de client MCP: demana les eines, mostra el 2027 i simula obrir el 2028.
+fn pel_mcp(carpeta: &Carpeta) -> [Value; 3] {
+    let fill = carpeta
+        .espigol(&["mcp"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut fill = Engegat(fill);
+    let mut entrada = fill.0.stdin.take().unwrap();
+    let mut sortida = BufReader::new(fill.0.stdout.take().unwrap());
+    let mut demana = |id: u32, metode: &str, params: Value| -> Value {
+        let peticio = json!({"jsonrpc": "2.0", "id": id, "method": metode, "params": params});
+        writeln!(entrada, "{peticio}").unwrap();
+        if id == 1 {
+            let avis = json!({"jsonrpc": "2.0", "method": "notifications/initialized"});
+            writeln!(entrada, "{avis}").unwrap();
+        }
+        let mut linia = String::new();
+        sortida.read_line(&mut linia).unwrap();
+        let resposta: Value = serde_json::from_str(&linia).unwrap();
+        assert_eq!(resposta["id"], id, "{resposta}");
+        resposta
+    };
+    let client = json!({
+        "protocolVersion": "2025-06-18",
+        "capabilities": {},
+        "clientInfo": {"name": "prova", "version": "0"},
+    });
+    demana(1, "initialize", client);
+    [
+        demana(2, "tools/list", json!({})),
+        demana(
+            3,
+            "tools/call",
+            json!({"name": "any_mostra", "arguments": {"any": 2027}}),
+        ),
+        demana(
+            4,
+            "tools/call",
+            json!({"name": "any_obre", "arguments": {"any": 2028, "corrent": "1", "inversio": "2"}}),
+        ),
+    ]
+}

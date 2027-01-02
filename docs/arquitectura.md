@@ -2,7 +2,7 @@
 
 Com s'organitza la versió 2 per dins, tal com està decidit avui. Què ha de fer el programa és a [producte.md](producte.md). Per què es va triar cada cosa, i què es va descartar, és al [disseny del 28 de desembre](dissenys/261228%20Arquitectura%20de%20la%20versió%202.md).
 
-Encara no hi ha codi.
+Ja hi ha l'esquelet: els cinc crates, el catàleg amb tres operacions (obrir un any, mostrar-lo i llistar-los), SQLite, la CLI, la web i el MCP. La resta del document diu cap on anam.
 
 ## Paraules
 
@@ -110,7 +110,7 @@ El morat és el del logo. L'acompanyen el blanc i un tercer color, el **marès**
 | Verificat, pendent i rebutjat | `#2f6b34`, `#7a5600` i `#a8261f` | Només per als estats, i sempre amb la paraula escrita: el color tot sol no basta |
 
 - **Estil «camp obert»:** a dalt, una franja morada amb el que més importa de la pàgina i el botó principal. La resta, sobre blanc i amb línies fines, sense requadres.
-- **Lletra:** Alegreya Sans.
+- **Lletra:** Alegreya Sans, amb tots els números de la mateixa altura. Els que duu de sèrie tenen uns zeros que pareixen la lletra «o».
 - **Primer el telèfon.** Tot ha de cabre a la pantalla petita, i el que el soci ha de fer surt abans que les llistes.
 
 ## Informes

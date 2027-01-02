@@ -1,0 +1,34 @@
+/* L'estil «camp obert». Els colors i on va cada un són a docs/arquitectura.md. */
+@font-face { font-family: "Alegreya Sans"; font-weight: 400; font-display: swap; src: url("/estatics/AlegreyaSans-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 700; font-display: swap; src: url("/estatics/AlegreyaSans-Bold.ttf") format("truetype"); }
+:root {
+  color-scheme: light;
+  --morat: #8a5fb0;
+  --teula: #99391d;
+  --blanc: #ffffff;
+  --mares: #e5b53d;
+  --tinta: #2c1d3b;
+  --linia: #d9cfe3;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--blanc); color: var(--tinta); font: 1.125rem/1.5 "Alegreya Sans", system-ui, sans-serif; font-variant-numeric: lining-nums; }
+.dins { max-width: 40rem; margin: 0 auto; padding: 1rem; }
+header { background: var(--morat); color: var(--blanc); }
+header a { color: inherit; }
+.casa { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; text-decoration: none; }
+h1 { font-size: 2rem; line-height: 1.15; margin: 1rem 0 .5rem; }
+h2 { font-size: 1.4rem; line-height: 1.2; margin: 1.5rem 0 .5rem; }
+header p { margin: .5rem 0; }
+main a { color: var(--teula); text-decoration: underline; }
+label { display: block; margin-top: 1rem; font-weight: 700; }
+small { display: block; font-size: 1rem; font-weight: 400; }
+input, select { width: 100%; min-height: 2.75rem; margin-top: .25rem; padding: .4rem .6rem; font: inherit; color: inherit; background: var(--blanc); border: 1px solid var(--morat); border-radius: .3rem; }
+button, main a.boto { display: inline-block; min-height: 2.75rem; margin-top: 1rem; padding: .5rem 1.2rem; font: inherit; font-weight: 700; text-decoration: none; color: var(--tinta); background: var(--blanc); border: 1px solid var(--tinta); border-radius: .3rem; cursor: pointer; }
+button.principal { background: var(--mares); border-color: var(--mares); }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+header :focus-visible { outline-color: var(--blanc); }
+ul.operacions { list-style: none; margin: 0; padding: 0; }
+ul.operacions li { padding: .75rem 0; border-bottom: 1px solid var(--linia); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .6rem 0; text-align: left; font-weight: 400; border-bottom: 1px solid var(--linia); }
+td { padding-left: 1rem; white-space: nowrap; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
