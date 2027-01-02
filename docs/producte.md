@@ -25,7 +25,8 @@ La v2 és bona quan, amb les dades del 2025 i del 2026, dona els mateixos númer
 
 - **Hi entren els socis productors i els altres socis que tenguin algun rol.** Un Tresorer o un administrador no ha de ser productor per força. La resta de socis no hi entra.
 - Un rol el pot tenir més d'una persona, i una persona pot tenir més d'un rol.
-- Els socis ho poden fer tot per la **web** o per **WhatsApp**. Qui no vulgui WhatsApp ho ha de poder fer tot per la web.
+- **Per fer servir Espígol cal tenir WhatsApp.** És per on s'hi entra. Un cop a dins, els socis ho poden fer tot per la **web** o pel **WhatsApp**.
+- **És el soci qui escriu primer.** Si el programa no entén el que li diu, li contesta amb la llista del que pot demanar. Al principi, només «entrar».
 
 ## Paraules
 
