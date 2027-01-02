@@ -21,12 +21,38 @@ La v2 és bona quan, amb les dades del 2025 i del 2026, dona els mateixos númer
 | Soci productor | Les seves previsions, ingressos, factures i fotos |
 | Comú i secció | Les previsions comunes i les de la seva secció |
 | Tresorer | La part dels doblers: verificar ingressos i factures, pagaments, reclamacions i devolucions |
-| Administrador | Obrir i tancar l'any, els interruptors i la configuració. També pot fer de Tresorer |
+| Administrador | Obrir i tancar l'any, els interruptors, la configuració i les fitxes dels socis. També pot fer de Tresorer |
 
 - **Hi entren els socis productors i els altres socis que tenguin algun rol.** Un Tresorer o un administrador no ha de ser productor per força. La resta de socis no hi entra.
 - Un rol el pot tenir més d'una persona, i una persona pot tenir més d'un rol.
-- **Per fer servir Espígol cal tenir WhatsApp.** És per on s'hi entra. Un cop a dins, els socis ho poden fer tot per la **web** o pel **WhatsApp**.
+- **Per fer servir Espígol cal tenir WhatsApp,** amb un mòbil que no comparteixi cap altre soci. És per on s'hi entra, i sense no s'hi pot entrar. Un cop a dins, els socis ho poden fer tot per la **web** o pel **WhatsApp**.
 - **És el soci qui escriu primer.** Si el programa no entén el que li diu, li contesta amb la llista del que pot demanar. Al principi, només «entrar».
+
+### Entrar
+
+1. El soci escriu «entrar» al WhatsApp d'Espígol i rep un enllaç d'un sol ús. La sessió dura 7 dies.
+2. **El primer cop,** abans de l'enllaç ha d'escriure al xat un codi que li arriba per correu. Després repassa les seves dades, les corregeix i les confirma. Es repeteix si canvia de mòbil o torna després d'una baixa.
+3. Qui amaga el número al WhatsApp l'ha de mostrar el primer cop.
+4. **Porta d'emergència:** si el WhatsApp falla, l'administrador fa un enllaç des de la terminal.
+
+### La fitxa del soci
+
+- **El tipus no és un rol.** Un soci és productor, patrocinador o col·laborador, i a més pot tenir rols.
+- **El soci** pot canviar el seu nom, llinatges, àlies, NIF i correu. Si es canvia el NIF, l'administrador en rep un avís.
+- **Només l'administrador** pot canviar el mòbil, el tipus, els rols, l'alta, l'aportació i la baixa.
+- El mòbil, el NIF i l'àlies no es poden repetir.
+- Un soci no s'esborra: es dona de baixa, i val a l'instant.
+
+### Qui veu les dades personals
+
+| Qui | Què veu dels altres |
+|---|---|
+| Soci, comú i secció | L'àlies |
+| Tresorer | L'àlies i el mòbil |
+| Administrador | Tota la fitxa |
+| Agents | L'àlies |
+
+El registre de canvis diu quina dada ha canviat i qui ho ha fet, sense el valor.
 
 ## Paraules
 
@@ -116,5 +142,6 @@ Control agronòmic, crèdit extraordinari, registre d'hores, albarans d'oli i po
 
 ## D'on surt
 
+- [Socis i entrada](dissenys/270102%20Socis%20i%20entrada.md): el perquè de cada regla per entrar i de les dades personals.
 - El [pla](dissenys/261227%20Pla%20de%20la%20versió%202.md): en quin ordre es farà.
 - [Comparació de l'esquema amb la v1](dissenys/261227%20Comparació%20de%20l'esquema%20amb%20la%20v1.md): el perquè de cada decisió, les regles de càlcul de la v1 i què demana el BOIB.
