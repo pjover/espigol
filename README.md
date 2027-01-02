@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="recursos/logo/logo-blanc.svg">
+    <img src="recursos/logo/logo.svg" alt="Logo d'Espígol" width="140">
+  </picture>
+</p>
+
 # Espígol
 
 Espígol porta els comptes dels ajuts anuals d'una petita cooperativa agrícola de Mallorca, la Cooperativa d'Estellencs: què vol comprar cada soci, quina part paga l'ajut, i quants doblers torna a cadascú.

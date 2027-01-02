@@ -24,7 +24,8 @@
 {% endfor %}</ul>{% endif %}
 {% if !acabat %}
 <form method="{% if definicio.escriu && !tria_soci %}post{% else %}get{% endif %}">
-{% for c in camps %}{% if c.amagat %}<input type="hidden" name="{{ c.camp.nom }}" value="{{ c.valor }}"{% if c.desactivat %} disabled{% endif %}>
+{% for c in camps %}{% if c.amagat %}{% if informe.is_none() %}{% if let Some(text) = c.triada() %}<h2>Soci {{ text }}</h2>
+{% endif %}{% endif %}<input type="hidden" name="{{ c.camp.nom }}" value="{{ c.valor }}"{% if c.desactivat %} disabled{% endif %}>
 {% else %}<label for="{{ c.camp.nom }}">{{ c.camp.titol }}<small>{{ c.camp.descripcio }}</small></label>
 {% if let Some(opcions) = c.opcions %}<select id="{{ c.camp.nom }}" name="{{ c.camp.nom }}"{% if c.camp.obligatori %} required{% endif %}{% if c.desactivat %} disabled{% endif %}>
 {% for o in opcions %}<option{% if o.valor != o.text %} value="{{ o.valor }}"{% endif %}{% if o.valor.as_str() == c.valor %} selected{% endif %}>{{ o.text }}</option>

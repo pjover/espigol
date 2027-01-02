@@ -39,7 +39,7 @@ pub const PAGINES: &[(&str, Pagina)] = &[
     ("soci.llista", Pagina::Formulari),
     ("soci.mostra", Pagina::Formulari),
     ("soci.canvia", Pagina::Fitxa),
-    ("soci.rols", Pagina::Formulari),
+    ("soci.rols", Pagina::Fitxa),
     ("soci.baixa", Pagina::Formulari),
     ("soci.reactiva", Pagina::Formulari),
 ];
@@ -186,6 +186,11 @@ async fn emplena(estat: &Estat, valors: &mut Valors) -> Result<(), Error> {
         let text = match valor {
             Value::String(text) => text.clone(),
             Value::Number(numero) => numero.to_string(),
+            // Els rols: una llista, que s'escriu separada per comes.
+            Value::Array(llista) => {
+                let textos: Vec<_> = llista.iter().filter_map(Value::as_str).collect();
+                textos.join(", ")
+            }
             _ => continue,
         };
         valors.insert(nom.clone(), text);
@@ -417,6 +422,13 @@ impl CampAmbValor<'_> {
             TipusCamp::Import => "decimal",
             TipusCamp::Text | TipusCamp::Data | TipusCamp::TipusSoci => "text",
         }
+    }
+
+    /// El text de l'opció que està triada.
+    fn triada(&self) -> Option<&str> {
+        let opcions = self.opcions.iter().flatten();
+        let mut triades = opcions.filter(|o| o.valor == self.valor);
+        triades.next().map(|o| o.text.as_str())
     }
 
     fn es_data(&self) -> bool {

@@ -322,3 +322,30 @@ async fn el_navegador_no_guarda_cap_pagina() {
         assert_eq!(resposta.headers()["cache-control"], "no-store", "{adreca}");
     }
 }
+
+#[tokio::test]
+async fn els_rols_que_ja_te_un_soci_surten_escrits() {
+    let (web, _) = web_amb_socis().await;
+    let (_, html) = mira(&web, "/operacio/soci.rols").await;
+    assert!(html.contains("Tria el soci"));
+    let (codi, _) = envia_a(&web, "soci.rols", D_AQUI, "soci=1&rols=&_confirma=si").await;
+    assert_eq!(
+        codi,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "sense triar el soci"
+    );
+
+    let (_, html) = mira(&web, "/operacio/soci.rols?soci=1").await;
+    assert!(html.contains("<h2>Soci 1 · aina</h2>"), "{html}");
+    assert!(html.contains("value=\"administrador\""));
+
+    let dos = "soci=1&versio=1&rols=administrador%2C+tresorer&_confirma=si";
+    let (codi, html) = envia_a(&web, "soci.rols", D_AQUI, dos).await;
+    assert_eq!(codi, StatusCode::OK, "{html}");
+    let (_, html) = mira(&web, "/operacio/soci.rols?soci=1").await;
+    assert!(html.contains("administrador") && html.contains("tresorer, administrador"));
+
+    // Una pàgina oberta d'abans no pot trepitjar el canvi.
+    let (codi, _) = envia_a(&web, "soci.rols", D_AQUI, dos).await;
+    assert_eq!(codi, StatusCode::UNPROCESSABLE_ENTITY);
+}

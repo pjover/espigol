@@ -91,6 +91,16 @@ fn carrega(t: &mut dyn Transaccio, numero: u32) -> Result<Soci, Error> {
         .ok_or_else(|| Error::NoTrobat(format!("no hi ha cap soci amb el número {numero}")))
 }
 
+/// Mira que la fitxa que es tenia davant sigui la que hi ha ara.
+fn comprova_versio(soci: &Soci, vista: Option<u32>) -> Result<(), Error> {
+    if vista.is_some_and(|v| v != soci.versio) {
+        return Err(Error::Regla(
+            "algú ha canviat aquesta fitxa mentre la miraves. Torna enrere, obre-la un altre cop i repassa-la".into(),
+        ));
+    }
+    Ok(())
+}
+
 fn titols_de_rols(rols: &BTreeSet<Rol>) -> String {
     if rols.is_empty() {
         return "cap".to_owned();
@@ -348,11 +358,7 @@ impl Operacio for Canvia {
     fn executa(_: &Context, t: &mut dyn Transaccio, e: EntradaCanvia) -> Result<Canviada, Error> {
         let socis = t.socis()?;
         let vell = carrega(t, e.soci)?;
-        if e.versio.is_some_and(|v| v != vell.versio) {
-            return Err(Error::Regla(
-                "algú ha canviat aquesta fitxa mentre la miraves. Torna enrere, obre-la un altre cop i repassa-la".into(),
-            ));
-        }
+        comprova_versio(&vell, e.versio)?;
         let mut nou = vell.clone();
         if let Some(t) = &e.nom {
             nou.nom = text(NOM, t)?;
@@ -434,6 +440,9 @@ pub(crate) struct EntradaRols {
     /// Qui ha de tenir els rols
     #[schemars(title = "Soci", extend("format" = "soci"))]
     soci: u32,
+    /// La versió de la fitxa que tens davant. Serveix per no trepitjar el que hagi canviat un altre
+    #[schemars(title = "Versió")]
+    versio: Option<u32>,
     /// Tots els que ha de tenir, separats per comes: comu, tresorer, administrador. En blanc, cap
     #[schemars(title = "Rols", extend("x-es-pot-buidar" = true))]
     rols: String,
@@ -455,6 +464,7 @@ impl Operacio for Rols {
 
     fn executa(_: &Context, t: &mut dyn Transaccio, e: EntradaRols) -> Result<Canviada, Error> {
         let mut soci = carrega(t, e.soci)?;
+        comprova_versio(&soci, e.versio)?;
         let nous = Rol::llista(&e.rols).map_err(|e| mal_escrit(("rols", "Rols"), e))?;
         let donats: BTreeSet<Rol> = nous.difference(&soci.rols).copied().collect();
         let llevats: BTreeSet<Rol> = soci.rols.difference(&nous).copied().collect();
