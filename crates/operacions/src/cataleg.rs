@@ -1,3 +1,4 @@
+use std::fmt;
 use std::sync::Arc;
 
 use schemars::JsonSchema;
@@ -7,7 +8,7 @@ use serde_json::Value;
 
 use crate::{
     Anotacio, Camp, Context, Error, Informe, Magatzem, Permis, Porta, Qui, Rellotge, Transaccio,
-    any,
+    any, soci,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,9 +39,31 @@ pub(crate) trait Operacio {
         entrada: Self::Entrada,
     ) -> Result<Self::Sortida, Error>;
     fn informe(sortida: &Self::Sortida) -> Informe;
+
+    /// Què se n'apunta al registre. Si una operació no diu res, no s'hi apunta
+    /// cap dada: així no hi pot anar a parar res per descuit.
+    fn apunt(_entrada: &Value, _sortida: &Self::Sortida) -> Apunt {
+        Apunt::default()
+    }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+/// El que una operació deixa escrit al registre.
+pub(crate) struct Apunt {
+    /// El número i l'àlies del soci afectat.
+    pub soci: Option<(u32, String)>,
+    pub entrada: Value,
+}
+
+impl Default for Apunt {
+    fn default() -> Self {
+        Self {
+            soci: None,
+            entrada: Value::Object(serde_json::Map::new()),
+        }
+    }
+}
+
+#[derive(Clone, PartialEq)]
 pub struct Resposta {
     /// El resultat per a programes.
     pub dades: Value,
@@ -50,7 +73,16 @@ pub struct Resposta {
     pub desat: bool,
 }
 
-type Executa = fn(&Context, &mut dyn Transaccio, Value) -> Result<(Value, Informe), Error>;
+/// Una resposta pot dur dades personals, i per això no s'escriu sencera.
+impl fmt::Debug for Resposta {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Resposta")
+            .field("desat", &self.desat)
+            .finish_non_exhaustive()
+    }
+}
+
+type Executa = fn(&Context, &mut dyn Transaccio, Value) -> Result<(Value, Informe, Apunt), Error>;
 
 /// El que les portes saben d'una operació.
 #[derive(Clone, Debug)]
@@ -82,12 +114,14 @@ impl Definicio {
             esquema,
             camps,
             executa: |context, t, entrada| {
-                let entrada = serde_json::from_value(entrada)
-                    .map_err(|e| Error::DadesIncorrectes(format!("dades incorrectes: {e}")))?;
-                let sortida = O::executa(context, t, entrada)?;
+                // L'error de serde no es copia: hi podria sortir una dada personal.
+                let llegida = serde_json::from_value(entrada.clone()).map_err(|_| {
+                    Error::DadesIncorrectes("les dades no estan ben escrites".into())
+                })?;
+                let sortida = O::executa(context, t, llegida)?;
                 let dades =
                     serde_json::to_value(&sortida).map_err(|e| Error::Intern(e.to_string()))?;
-                Ok((dades, O::informe(&sortida)))
+                Ok((dades, O::informe(&sortida), O::apunt(&entrada, &sortida)))
             },
         }
     }
@@ -97,6 +131,7 @@ impl Definicio {
         match qui {
             Qui::Persona { rols, .. } => self.permis.deixa(rols),
             Qui::Agent => self.per_a_agents,
+            Qui::Terminal => self.nom == soci::Crea::NOM,
         }
     }
 
@@ -125,6 +160,11 @@ impl Definicio {
                 "no hi ha cap dada que es digui «{nom}»"
             )));
         }
+        for camp in &self.camps {
+            if let Some(valor) = valors.get(&camp.nom) {
+                camp.comprova(valor)?;
+            }
+        }
         Ok(())
     }
 }
@@ -151,6 +191,13 @@ impl Cataleg {
             Definicio::de::<any::Obre>(),
             Definicio::de::<any::Mostra>(),
             Definicio::de::<any::Llista>(),
+            Definicio::de::<soci::Crea>(),
+            Definicio::de::<soci::Llista>(),
+            Definicio::de::<soci::Mostra>(),
+            Definicio::de::<soci::Canvia>(),
+            Definicio::de::<soci::Rols>(),
+            Definicio::de::<soci::Baixa>(),
+            Definicio::de::<soci::Reactiva>(),
         ]
     }
 
@@ -180,6 +227,7 @@ impl Cataleg {
     ) -> Result<Resposta, Error> {
         let definicio = self.definicio(nom)?;
         if !definicio.deixa(qui) {
+            qui.es_algu()?;
             return Err(Error::SensePermis(format!(
                 "{} no té permís per fer «{}»",
                 qui.nom(),
@@ -201,14 +249,17 @@ impl Cataleg {
                 porta,
                 ara: self.rellotge.ara(),
             };
-            resultat = Some((definicio.executa)(&context, t, entrada.clone())?);
+            let (dades, informe, apunt) = (definicio.executa)(&context, t, entrada.clone())?;
+            resultat = Some((dades, informe));
             if desa {
                 t.anota(&Anotacio {
                     quan: context.ara,
                     qui: qui.nom().to_owned(),
+                    qui_soci: qui.soci(),
                     porta: porta.nom(),
                     operacio: definicio.nom,
-                    entrada: entrada.clone(),
+                    soci: apunt.soci,
+                    entrada: apunt.entrada,
                 })?;
             }
             Ok(())

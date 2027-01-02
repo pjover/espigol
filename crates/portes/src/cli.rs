@@ -3,8 +3,8 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use espigol_operacions::{Camp, Cataleg, Definicio, Error, Mode, Porta, Qui, Resposta, Rol};
+use clap::{Arg, ArgAction, Command, value_parser};
+use espigol_operacions::{Camp, Cataleg, Definicio, Error, Mode, Porta, Qui, Resposta};
 use serde_json::Value;
 
 /// El commit d'on surt el programa. El posa `make instala`; si es compila a mà,
@@ -17,18 +17,19 @@ const VERSIO: &str = match option_env!("ESPIGOL_VERSIO") {
 /// El que s'ha demanat a la terminal.
 pub struct Ordre {
     pub dades: PathBuf,
+    /// El que s'ha escrit per dir qui és. Per saber de qui es tracta s'han de
+    /// mirar les dades.
+    pub persona: Option<String>,
     pub accio: Accio,
 }
 
 pub enum Accio {
     Operacio {
-        qui: Qui,
         nom: &'static str,
         entrada: Value,
         mode: Mode,
     },
     Web {
-        qui: Qui,
         port: u16,
     },
     Mcp,
@@ -47,7 +48,6 @@ pub fn llegeix(arguments: impl IntoIterator<Item = OsString>) -> Result<Ordre, E
     let accio = match m.subcommand() {
         Some(("mcp", _)) => Accio::Mcp,
         Some(("web", sub)) => Accio::Web {
-            qui: persona(&m)?,
             port: *sub.get_one("port").expect("té valor per defecte"),
         },
         Some((grup, sub)) => {
@@ -57,7 +57,6 @@ pub fn llegeix(arguments: impl IntoIterator<Item = OsString>) -> Result<Ordre, E
                 .find(|d| d.nom.split_once('.') == Some((grup, accio)))
                 .expect("les ordres surten del catàleg");
             Accio::Operacio {
-                qui: persona(&m)?,
                 nom: definicio.nom,
                 entrada: Camp::entrada(&definicio.camps, |nom| {
                     valors.get_one::<String>(nom).map(String::as_str)
@@ -71,7 +70,11 @@ pub fn llegeix(arguments: impl IntoIterator<Item = OsString>) -> Result<Ordre, E
         }
         None => unreachable!("clap obliga a posar una ordre"),
     };
-    Ok(Ordre { dades, accio })
+    Ok(Ordre {
+        dades,
+        persona: m.get_one::<String>("persona").cloned(),
+        accio,
+    })
 }
 
 /// Executa una operació i torna el text que s'ha d'escriure a la terminal.
@@ -90,23 +93,6 @@ pub fn executa(
         text += "\nSimulació: no s'ha desat res. Per desar-ho, repeteix l'ordre amb --confirma.\n";
     }
     Ok(text)
-}
-
-/// Qui té accés a la terminal és administrador, però ha de dir qui és.
-fn persona(m: &ArgMatches) -> Result<Qui, Error> {
-    let nom = m
-        .get_one::<String>("persona")
-        .map(|nom| nom.trim())
-        .filter(|nom| !nom.is_empty())
-        .ok_or_else(|| {
-            Error::DadesIncorrectes(
-                "falta dir qui ets: posa --persona NOM o la variable ESPIGOL_PERSONA".into(),
-            )
-        })?;
-    Ok(Qui::Persona {
-        nom: nom.to_owned(),
-        rols: vec![Rol::Administrador],
-    })
 }
 
 fn ordre(definicions: &[Definicio]) -> Command {
@@ -129,8 +115,8 @@ fn ordre(definicions: &[Definicio]) -> Command {
                 .long("persona")
                 .global(true)
                 .env("ESPIGOL_PERSONA")
-                .value_name("NOM")
-                .help("Qui ets. Queda apuntat al registre"),
+                .value_name("SOCI")
+                .help("Qui ets: el teu número de soci o el teu àlies. Queda apuntat al registre"),
         )
         .subcommand(
             Command::new("web")

@@ -1,16 +1,19 @@
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Rol {
-    SociProductor,
-    Administrador,
-}
+use espigol_domini::Rol;
+
+use crate::Error;
 
 /// Qui demana l'operació.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Qui {
     Persona {
-        nom: String,
+        /// El número de soci.
+        soci: u32,
+        alies: String,
+        productor: bool,
         rols: Vec<Rol>,
     },
+    /// La terminal, sense dir qui és. Només pot fer la primera fitxa.
+    Terminal,
     /// Un agent d'IA. Pot consultar i simular, però no desa mai res.
     Agent,
 }
@@ -18,8 +21,24 @@ pub enum Qui {
 impl Qui {
     pub fn nom(&self) -> &str {
         match self {
-            Self::Persona { nom, .. } => nom,
+            Self::Persona { alies, .. } => alies,
+            Self::Terminal => "terminal",
             Self::Agent => "agent",
+        }
+    }
+
+    /// Falla si no s'ha dit qui és.
+    pub fn es_algu(&self) -> Result<(), Error> {
+        if *self == Self::Terminal {
+            return Err(Error::falta_persona());
+        }
+        Ok(())
+    }
+
+    pub fn soci(&self) -> Option<u32> {
+        match self {
+            Self::Persona { soci, .. } => Some(*soci),
+            Self::Terminal | Self::Agent => None,
         }
     }
 }

@@ -1,11 +1,12 @@
 use std::borrow::Cow;
 
-use espigol_domini::{Any, Import, Limits};
+use espigol_domini::{Any, Import, Limits, Rol};
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
-use crate::cataleg::Operacio;
-use crate::{Context, Error, Informe, Permis, Rol, Transaccio};
+use crate::cataleg::{Apunt, Operacio};
+use crate::{Context, Error, Informe, Permis, Transaccio};
 
 /// Com es descriu un import a l'esquema. El domini no sap res d'esquemes.
 struct EsquemaImport;
@@ -73,6 +74,13 @@ impl Operacio for Obre {
 
     fn informe(any: &Any) -> Informe {
         informe(any)
+    }
+
+    fn apunt(entrada: &Value, _: &Any) -> Apunt {
+        Apunt {
+            soci: None,
+            entrada: entrada.clone(),
+        }
     }
 }
 

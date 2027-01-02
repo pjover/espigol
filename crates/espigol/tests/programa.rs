@@ -19,6 +19,14 @@ impl Carpeta {
         Self(ruta)
     }
 
+    /// Amb una sòcia inventada, que fa la feina a les proves.
+    fn amb_aina(nom: &str) -> Self {
+        let carpeta = Self::nova(nom);
+        let sortida = carpeta.executa(&AINA);
+        assert!(sortida.status.success(), "{}", text(&sortida.stderr));
+        carpeta
+    }
+
     fn dades(&self) -> PathBuf {
         self.0.join("prova.db")
     }
@@ -53,6 +61,22 @@ impl Drop for Engegat {
     }
 }
 
+const AINA: [&str; 13] = [
+    "soci",
+    "crea",
+    "--nom",
+    "Aina",
+    "--llinatges",
+    "Inventada",
+    "--alies",
+    "Aina",
+    "--tipus",
+    "productor",
+    "--alta",
+    "2020-01-31",
+    "--confirma",
+];
+
 const OBRE: [&str; 8] = [
     "any",
     "obre",
@@ -70,7 +94,7 @@ fn text(bytes: &[u8]) -> String {
 
 #[test]
 fn un_any_obert_per_la_cli_es_veu_igual_a_la_web_i_al_mcp() {
-    let carpeta = Carpeta::nova("portes");
+    let carpeta = Carpeta::amb_aina("portes");
 
     let simulat = carpeta.executa(&OBRE);
     assert!(simulat.status.success(), "{}", text(&simulat.stderr));
@@ -123,16 +147,18 @@ fn un_any_obert_per_la_cli_es_veu_igual_a_la_web_i_al_mcp() {
 
     let db = rusqlite::Connection::open(carpeta.dades()).unwrap();
     let registre: (i64, String, String) = db
-        .query_row("SELECT count(*), qui, porta FROM registre", [], |f| {
-            Ok((f.get(0)?, f.get(1)?, f.get(2)?))
-        })
+        .query_row(
+            "SELECT count(*), qui, porta FROM registre WHERE operacio = 'any.obre'",
+            [],
+            |f| Ok((f.get(0)?, f.get(1)?, f.get(2)?)),
+        )
         .unwrap();
     assert_eq!(registre, (1, "Aina".into(), "cli".into()));
 }
 
 #[test]
 fn llista_els_anys_del_mes_nou_al_mes_vell() {
-    let carpeta = Carpeta::nova("llista");
+    let carpeta = Carpeta::amb_aina("llista");
     for any in ["2027", "2029", "2028"] {
         let mut ordre = OBRE;
         ordre[3] = any;
@@ -157,7 +183,7 @@ fn s_ha_de_dir_qui_ets() {
 
 #[test]
 fn si_dos_obren_el_mateix_any_alhora_nomes_en_guanya_un() {
-    let carpeta = Carpeta::nova("alhora");
+    let carpeta = Carpeta::amb_aina("alhora");
     carpeta.executa(&["any", "mostra", "--any", "2027"]);
     let ordre = [&OBRE[..], &["--confirma"]].concat();
     let fills: Vec<Child> = (0..8)
@@ -186,7 +212,7 @@ fn si_dos_obren_el_mateix_any_alhora_nomes_en_guanya_un() {
 
 #[test]
 fn unes_dades_rompudes_no_es_donen_per_bones() {
-    let carpeta = Carpeta::nova("rompudes");
+    let carpeta = Carpeta::amb_aina("rompudes");
     carpeta.executa(&[&OBRE[..], &["--confirma"]].concat());
     let db = rusqlite::Connection::open(carpeta.dades()).unwrap();
     db.execute(
@@ -197,6 +223,45 @@ fn unes_dades_rompudes_no_es_donen_per_bones() {
     let sortida = carpeta.executa(&["any", "mostra", "--any", "2027"]);
     assert!(!sortida.status.success());
     assert!(text(&sortida.stderr).contains("no pot ser negatiu"));
+}
+
+#[test]
+fn el_primer_soci_es_fa_des_de_la_terminal_i_despres_s_ha_de_dir_qui_ets() {
+    let carpeta = Carpeta::nova("primer");
+    let sense_persona = |arguments: &[&str]| {
+        let mut ordre = carpeta.espigol(arguments);
+        ordre.env_remove("ESPIGOL_PERSONA").output().unwrap()
+    };
+    let web = sense_persona(&["web", "--port", "0"]);
+    assert!(text(&web.stderr).contains("--persona"));
+
+    let primer = sense_persona(&AINA);
+    assert!(
+        text(&primer.stdout).contains("Administrador"),
+        "{}",
+        text(&primer.stderr)
+    );
+    let mut biel = AINA;
+    biel[7] = "biel";
+    assert!(text(&sense_persona(&biel).stderr).contains("--persona"));
+    assert!(carpeta.executa(&biel).status.success());
+
+    // Buidar una dada també s'ha de poder fer des d'aquí.
+    let canvia = |valor: &str| {
+        let ordre = [
+            "soci",
+            "canvia",
+            "--soci",
+            "2",
+            "--mobil",
+            valor,
+            "--confirma",
+        ];
+        assert!(carpeta.executa(&ordre).status.success());
+        text(&carpeta.executa(&["soci", "mostra", "--soci", "2"]).stdout)
+    };
+    assert!(canvia("600111222").contains("+34600111222"));
+    assert!(!canvia("").contains("600111222"));
 }
 
 /// Les fletxes de `docs/arquitectura.md`: de qui pot dependre cada crate.

@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="recursos/logo/logo-blanc.svg">
+    <img src="recursos/logo/logo.svg" alt="Logo d'Espígol" width="140">
+  </picture>
+</p>
+
 # Espígol
 
 Espígol porta els comptes dels ajuts anuals d'una petita cooperativa agrícola de Mallorca, la Cooperativa d'Estellencs: què vol comprar cada soci, quina part paga l'ajut, i quants doblers torna a cadascú.
@@ -28,13 +35,16 @@ make prova     # ho compila i ho comprova tot
 make instala   # posa el programa a ~/.cargo/bin/espigol
 ```
 
-Obrir un any inventat i veure'l a la web:
+Fer la primera fitxa, obrir un any inventat i veure-ho a la web:
 
 ```bash
-export ESPIGOL_DADES=prova.db ESPIGOL_PERSONA=Aina
+export ESPIGOL_DADES=prova.db ESPIGOL_PERSONA=1
+espigol soci crea --nom Aina --llinatges Inventada --alies aina --tipus productor --alta 2020-01-31 --confirma
 espigol any obre --any 2027 --corrent 1000 --inversio 2000 --confirma
 espigol web
 ```
+
+El primer soci que s'apunta surt d'administrador, i és l'únic que es pot fer sense dir qui ets. Després, `ESPIGOL_PERSONA` (o `--persona`) diu quin soci ets, amb el número o amb l'àlies.
 
 Sense `--confirma`, l'ordre només diu com quedaria. La web encara no demana qui ets, i per això només s'obre des del mateix ordinador.
 

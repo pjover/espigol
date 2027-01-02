@@ -1,3 +1,7 @@
+use std::fmt::Display;
+use std::str::FromStr;
+
+use espigol_domini::{Data, Import, MalEscrita, TipusSoci};
 use serde_json::{Map, Value};
 
 use crate::Error;
@@ -12,6 +16,11 @@ pub struct Camp {
     pub titol: String,
     pub descripcio: String,
     pub obligatori: bool,
+    /// Si deixar-lo en blanc vol dir esborrar-lo. Als altres, és com no
+    /// haver-hi posat res.
+    pub es_pot_buidar: bool,
+    /// Si és una dada personal. No s'ha de llegir mai d'una adreça web.
+    pub personal: bool,
     pub tipus: TipusCamp,
 }
 
@@ -20,7 +29,12 @@ pub enum TipusCamp {
     Enter,
     /// Un dels anys que ja són oberts.
     AnyObert,
+    /// El número d'un soci que ja hi és.
+    Soci,
+    /// Un dels tipus de soci.
+    TipusSoci,
     Import,
+    Data,
     Text,
 }
 
@@ -39,10 +53,21 @@ impl Camp {
             .into_iter()
             .flatten()
             .map(|(nom, e)| {
-                let tipus = match (e["type"].as_str(), e["format"].as_str()) {
+                // El tipus d'una dada opcional és una llista: el seu i «null».
+                let tipus = match &e["type"] {
+                    Value::Array(tipus) => tipus
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .find(|t| *t != "null"),
+                    tipus => tipus.as_str(),
+                };
+                let tipus = match (tipus, e["format"].as_str()) {
                     (Some("integer"), Some("any-obert")) => TipusCamp::AnyObert,
+                    (Some("integer"), Some("soci")) => TipusCamp::Soci,
                     (Some("integer"), _) => TipusCamp::Enter,
                     (Some("string"), Some("import")) => TipusCamp::Import,
+                    (Some("string"), Some("date")) => TipusCamp::Data,
+                    (Some("string"), Some("tipus-soci")) => TipusCamp::TipusSoci,
                     (Some("string"), None) => TipusCamp::Text,
                     _ => {
                         return Err(format!(
@@ -58,6 +83,8 @@ impl Camp {
                     titol: titol.to_owned(),
                     descripcio: e["description"].as_str().unwrap_or_default().to_owned(),
                     obligatori: obligatoris.contains(&nom.as_str()),
+                    es_pot_buidar: e["x-es-pot-buidar"] == true,
+                    personal: e["x-personal"] == true,
                     tipus,
                 })
             })
@@ -65,29 +92,67 @@ impl Camp {
     }
 
     /// Converteix el que s'ha escrit a la CLI o a un formulari en l'entrada
-    /// d'una operació. Un text buit és com no haver-hi posat res.
+    /// d'una operació.
     pub fn entrada<'a>(
         camps: &[Self],
         mut text_de: impl FnMut(&str) -> Option<&'a str>,
     ) -> Result<Value, Error> {
         let mut entrada = Map::new();
         for camp in camps {
-            let Some(text) = text_de(&camp.nom).map(str::trim).filter(|t| !t.is_empty()) else {
+            let Some(text) = text_de(&camp.nom)
+                .map(str::trim)
+                .filter(|t| camp.es_pot_buidar || !t.is_empty())
+            else {
                 continue;
             };
             let valor = match camp.tipus {
-                TipusCamp::Enter | TipusCamp::AnyObert => {
-                    let n: i64 = text.parse().map_err(|_| Error::NoEsEnter {
-                        nom: camp.nom.clone(),
-                        titol: camp.titol.clone(),
-                        text: text.to_owned(),
-                    })?;
+                TipusCamp::Enter | TipusCamp::AnyObert | TipusCamp::Soci => {
+                    let n: i64 = text
+                        .parse()
+                        .map_err(|_| camp.mal_escrit("ha de ser un nombre enter"))?;
                     Value::from(n)
                 }
-                TipusCamp::Import | TipusCamp::Text => Value::from(text),
+                _ => Value::from(text),
             };
             entrada.insert(camp.nom.clone(), valor);
         }
         Ok(Value::Object(entrada))
     }
+
+    /// Mira si un valor està ben escrit, i si no, diu quin camp és.
+    pub(crate) fn comprova(&self, valor: &Value) -> Result<(), Error> {
+        let Some(text) = valor.as_str() else {
+            return Ok(());
+        };
+        if text.is_empty() && self.es_pot_buidar {
+            return Ok(());
+        }
+        let resultat = match self.tipus {
+            TipusCamp::Import => text.parse::<Import>().map(drop),
+            TipusCamp::Data => text.parse::<Data>().map(drop),
+            TipusCamp::TipusSoci => text.parse::<TipusSoci>().map(drop),
+            _ => Ok(()),
+        };
+        resultat.map_err(|e| self.mal_escrit(e))
+    }
+
+    fn mal_escrit(&self, com: impl Display) -> Error {
+        Error::MalEscrit {
+            nom: self.nom.clone(),
+            titol: self.titol.clone(),
+            com: com.to_string(),
+        }
+    }
+}
+
+/// Converteix el text d'un camp, i si no pot, diu quin camp és.
+pub(crate) fn llegeix<T: FromStr<Err = MalEscrita>>(
+    (nom, titol): (&str, &str),
+    text: &str,
+) -> Result<T, Error> {
+    text.parse().map_err(|e: MalEscrita| Error::MalEscrit {
+        nom: nom.to_owned(),
+        titol: titol.to_owned(),
+        com: e.to_string(),
+    })
 }

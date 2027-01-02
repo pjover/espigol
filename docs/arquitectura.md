@@ -2,7 +2,7 @@
 
 Com s'organitza la versió 2 per dins, tal com està decidit avui. Què ha de fer el programa és a [producte.md](producte.md). Per què es va triar cada cosa, i què es va descartar, és al [disseny del 28 de desembre](dissenys/261228%20Arquitectura%20de%20la%20versió%202.md) i al de [socis i entrada](dissenys/270102%20Socis%20i%20entrada.md).
 
-Ja hi ha l'esquelet: els cinc crates, el catàleg amb tres operacions (obrir un any, mostrar-lo i llistar-los), SQLite, la CLI, la web i el MCP. La resta del document diu cap on anam.
+Ja hi ha l'esquelet: els cinc crates, el catàleg amb les operacions dels anys i les de les fitxes dels socis, SQLite, la CLI, la web i el MCP. La resta del document diu cap on anam.
 
 ## Paraules
 
