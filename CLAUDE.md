@@ -36,6 +36,7 @@ Llegeix només el que necessitis per a la feina:
 
 - Cada feina té un tiquet a GitHub. Una branca per tiquet i una *pull request* que el tanca (`Closes #N`).
 - No donis res per acabat sense ensenyar l'ordre que ho comprova i el seu resultat.
+- Per provar la web es fa servir Brave, amb l'extensió de Claude.
 - Els dissenys segueixen EGM. Els fitxers es diuen `AAMMDD Tema.md`.
 - EGM artifact directory: docs/esborranys
 - Un disseny aprovat es mou a `docs/dissenys/`.
