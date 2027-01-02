@@ -100,7 +100,7 @@ fn un_any_obert_per_la_cli_es_veu_igual_a_la_web_i_al_mcp() {
     }
 
     let [eines, vist, simulat] = pel_mcp(&carpeta);
-    assert_eq!(eines["result"]["tools"].as_array().unwrap().len(), 2);
+    assert_eq!(eines["result"]["tools"].as_array().unwrap().len(), 3);
     assert_eq!(
         vist["result"]["structuredContent"]["limits"],
         json!({"corrent": "1234.56", "inversio": "2000.00"})
@@ -122,6 +122,19 @@ fn un_any_obert_per_la_cli_es_veu_igual_a_la_web_i_al_mcp() {
         })
         .unwrap();
     assert_eq!(registre, (1, "Aina".into(), "cli".into()));
+}
+
+#[test]
+fn llista_els_anys_del_mes_nou_al_mes_vell() {
+    let carpeta = Carpeta::nova("llista");
+    for any in ["2027", "2029", "2028"] {
+        let mut ordre = OBRE;
+        ordre[3] = any;
+        carpeta.executa(&[&ordre[..], &["--confirma"]].concat());
+    }
+    let llista = text(&carpeta.executa(&["any", "llista"]).stdout);
+    let posicio = |any| llista.find(any).unwrap_or_else(|| panic!("{llista}"));
+    assert!(posicio("2029") < posicio("2028") && posicio("2028") < posicio("2027"));
 }
 
 #[test]

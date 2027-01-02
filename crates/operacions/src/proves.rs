@@ -39,6 +39,10 @@ impl Magatzem for MagatzemEnMemoria {
 }
 
 impl Transaccio for Dades {
+    fn anys(&mut self) -> Result<Vec<u16>, Error> {
+        Ok(self.anys.keys().rev().copied().collect())
+    }
+
     fn carrega_any(&mut self, numero: u16) -> Result<Option<Any>, Error> {
         Ok(self.anys.get(&numero).cloned())
     }

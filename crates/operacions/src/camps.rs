@@ -6,7 +6,10 @@ use crate::Error;
 /// d'aquí la CLI en fa opcions i la web, formularis.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Camp {
+    /// El nom al codi, a la terminal i a les adreces: sense accents.
     pub nom: String,
+    /// El nom que es llegeix a la web, ben escrit.
+    pub titol: String,
     pub descripcio: String,
     pub obligatori: bool,
     pub tipus: TipusCamp,
@@ -15,6 +18,8 @@ pub struct Camp {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TipusCamp {
     Enter,
+    /// Un dels anys que ja són oberts.
+    AnyObert,
     Import,
     Text,
 }
@@ -35,6 +40,7 @@ impl Camp {
             .flatten()
             .map(|(nom, e)| {
                 let tipus = match (e["type"].as_str(), e["format"].as_str()) {
+                    (Some("integer"), Some("any-obert")) => TipusCamp::AnyObert,
                     (Some("integer"), _) => TipusCamp::Enter,
                     (Some("string"), Some("import")) => TipusCamp::Import,
                     (Some("string"), None) => TipusCamp::Text,
@@ -44,8 +50,12 @@ impl Camp {
                         ));
                     }
                 };
+                let titol = e["title"]
+                    .as_str()
+                    .ok_or_else(|| format!("el camp «{nom}» no té títol"))?;
                 Ok(Self {
                     nom: nom.clone(),
+                    titol: titol.to_owned(),
                     descripcio: e["description"].as_str().unwrap_or_default().to_owned(),
                     obligatori: obligatoris.contains(&nom.as_str()),
                     tipus,
@@ -66,12 +76,14 @@ impl Camp {
                 continue;
             };
             let valor = match camp.tipus {
-                TipusCamp::Enter => text.parse::<i64>().map(Value::from).map_err(|_| {
-                    Error::DadesIncorrectes(format!(
-                        "«{}» ha de ser un nombre enter, i has escrit «{text}»",
-                        camp.nom
-                    ))
-                })?,
+                TipusCamp::Enter | TipusCamp::AnyObert => {
+                    let n: i64 = text.parse().map_err(|_| Error::NoEsEnter {
+                        nom: camp.nom.clone(),
+                        titol: camp.titol.clone(),
+                        text: text.to_owned(),
+                    })?;
+                    Value::from(n)
+                }
                 TipusCamp::Import | TipusCamp::Text => Value::from(text),
             };
             entrada.insert(camp.nom.clone(), valor);

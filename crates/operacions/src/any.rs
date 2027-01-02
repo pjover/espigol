@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use espigol_domini::{Any, Import, Limits};
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::cataleg::Operacio;
 use crate::{Error, Informe, Permis, Rol, Transaccio};
@@ -32,12 +32,13 @@ impl JsonSchema for EsquemaImport {
 #[serde(deny_unknown_fields)]
 pub(crate) struct EntradaObre {
     /// L'any de l'exercici, amb quatre xifres
+    #[schemars(title = "Any")]
     any: u16,
     /// Límit de l'ajut per a despesa corrent, en euros
-    #[schemars(with = "EsquemaImport")]
+    #[schemars(with = "EsquemaImport", title = "Despesa corrent")]
     corrent: Import,
     /// Límit de l'ajut per a inversió, en euros
-    #[schemars(with = "EsquemaImport")]
+    #[schemars(with = "EsquemaImport", title = "Inversió")]
     inversio: Import,
 }
 
@@ -79,6 +80,7 @@ impl Operacio for Obre {
 #[serde(deny_unknown_fields)]
 pub(crate) struct EntradaMostra {
     /// L'any de l'exercici, amb quatre xifres
+    #[schemars(title = "Any", extend("format" = "any-obert"))]
     any: u16,
 }
 
@@ -109,4 +111,40 @@ fn informe(any: &Any) -> Informe {
     Informe::nou(format!("Any {}", any.numero()))
         .fila("Límit de despesa corrent", any.limits().corrent)
         .fila("Límit d'inversió", any.limits().inversio)
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct EntradaLlista {}
+
+#[derive(Serialize)]
+pub(crate) struct AnysOberts {
+    anys: Vec<u16>,
+}
+
+pub(crate) struct Llista;
+
+impl Operacio for Llista {
+    type Entrada = EntradaLlista;
+    type Sortida = AnysOberts;
+
+    const NOM: &'static str = "any.llista";
+    const TITOL: &'static str = "Llistar els anys";
+    const DESCRIPCIO: &'static str = "Diu quins exercicis hi ha oberts, del més nou al més vell.";
+    const PERMIS: Permis = Permis::Tothom;
+    const ESCRIU: bool = false;
+    const CANVI_DE_DOBLERS: bool = false;
+
+    fn executa(t: &mut dyn Transaccio, _: EntradaLlista) -> Result<AnysOberts, Error> {
+        Ok(AnysOberts { anys: t.anys()? })
+    }
+
+    fn informe(oberts: &AnysOberts) -> Informe {
+        oberts
+            .anys
+            .iter()
+            .fold(Informe::nou("Anys oberts"), |informe, any| {
+                informe.fila("Any", any)
+            })
+    }
 }

@@ -101,6 +101,13 @@ impl Magatzem for MagatzemSqlite {
 struct EnCurs<'a>(&'a rusqlite::Transaction<'a>);
 
 impl Transaccio for EnCurs<'_> {
+    fn anys(&mut self) -> Result<Vec<u16>, Error> {
+        self.0
+            .prepare("SELECT numero FROM anys ORDER BY numero DESC")
+            .and_then(|mut c| c.query_map([], |fila| fila.get(0))?.collect())
+            .map_err(intern)
+    }
+
     fn carrega_any(&mut self, numero: u16) -> Result<Option<Any>, Error> {
         let fila: Option<(i64, String)> = self
             .0

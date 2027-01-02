@@ -124,3 +124,36 @@ async fn un_soci_no_veu_les_operacions_d_administrador() {
     assert_eq!(codi, StatusCode::FORBIDDEN);
     assert!(magatzem.registre().is_empty());
 }
+
+#[tokio::test]
+async fn els_camps_surten_ben_escrits() {
+    let (web, _) = web(Rol::Administrador);
+    let (_, html) = mira(&web, "/operacio/any.obre").await;
+    assert!(html.contains(">Inversió<") && html.contains(">Despesa corrent<"));
+    assert!(!html.contains(">inversio<"));
+    let (_, html) = envia(&web, D_AQUI, "any=2027&corrent=1").await;
+    assert!(html.contains("falta «Inversió»"), "{html}");
+}
+
+#[tokio::test]
+async fn per_mostrar_un_any_es_tria_d_una_llista_i_despres_es_torna_enrere() {
+    let (web, _) = web(Rol::Administrador);
+    let (_, html) = mira(&web, "/operacio/any.mostra").await;
+    assert!(html.contains("Encara no hi ha cap any obert"));
+
+    for any in ["2027", "2028"] {
+        let dades = format!("any={any}&corrent=1&inversio=2&_confirma=si");
+        envia(&web, D_AQUI, &dades).await;
+    }
+    let (_, html) = mira(&web, "/operacio/any.mostra").await;
+    let (nou, vell) = (html.find("<option>2028"), html.find("<option>2027"));
+    assert!(nou.is_some() && vell.is_some() && nou < vell, "{html}");
+
+    let (_, html) = mira(&web, "/operacio/any.mostra?any=2027").await;
+    assert!(html.contains("<h2>Any 2027</h2>"));
+    assert!(
+        !html.contains("<form") && !html.contains("<button"),
+        "{html}"
+    );
+    assert!(html.contains("href=\"/operacio/any.mostra\">Enrere"));
+}

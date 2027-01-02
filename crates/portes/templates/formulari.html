@@ -18,11 +18,16 @@
 <h2>O canvia alguna cosa</h2>
 {% endif %}
 {% endif %}
-{% if !desat %}
+{% if !acabat %}
 <form method="{% if definicio.escriu %}post{% else %}get{% endif %}">
-{% for c in camps %}<label for="{{ c.camp.nom }}">{{ c.camp.nom }}<small>{{ c.camp.descripcio }}</small></label>
-<input id="{{ c.camp.nom }}" name="{{ c.camp.nom }}" value="{{ c.valor }}" inputmode="{{ c.teclat() }}" autocomplete="off"{% if c.camp.obligatori %} required{% endif %}>
-{% endfor %}<button>{% if definicio.escriu %}Comprova{% else %}Mostra{% endif %}</button>
+{% for c in camps %}<label for="{{ c.camp.nom }}">{{ c.camp.titol }}<small>{{ c.camp.descripcio }}</small></label>
+{% if let Some(opcions) = c.opcions %}<select id="{{ c.camp.nom }}" name="{{ c.camp.nom }}"{% if c.camp.obligatori %} required{% endif %}>
+{% for o in opcions %}<option{% if o.as_str() == c.valor %} selected{% endif %}>{{ o }}</option>
+{% endfor %}</select>
+{% if opcions.is_empty() %}<p>Encara no hi ha cap any obert.</p>{% endif %}
+{% else %}<input id="{{ c.camp.nom }}" name="{{ c.camp.nom }}" value="{{ c.valor }}" inputmode="{{ c.teclat() }}" autocomplete="off"{% if c.camp.obligatori %} required{% endif %}>
+{% endif %}{% endfor %}<button>{% if definicio.escriu %}Comprova{% else %}Mostra{% endif %}</button>
 </form>
 {% endif %}
+<p><a class="boto" href="{{ enrere }}">Enrere</a></p>
 {% endblock %}

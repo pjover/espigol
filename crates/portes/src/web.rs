@@ -17,6 +17,7 @@ use axum::routing::get;
 use espigol_operacions::{
     Camp, Cataleg, Definicio, Error, Informe, Mode, Porta, Qui, Resposta, TipusCamp,
 };
+use serde_json::{Value, json};
 use tokio::net::TcpListener;
 
 /// Com és la pàgina d'una operació.
@@ -31,6 +32,7 @@ pub enum Pagina {
 pub const PAGINES: &[(&str, Pagina)] = &[
     ("any.obre", Pagina::Formulari),
     ("any.mostra", Pagina::Formulari),
+    ("any.llista", Pagina::Formulari),
 ];
 
 /// El nom del botó de confirmar. El guió baix evita que sigui el d'una dada.
@@ -105,11 +107,13 @@ async fn consulta(
         Ok(d) => d,
         Err(e) => return pagina_d_error(&e),
     };
-    if definicio.escriu || valors.is_empty() {
-        return formulari(definicio, &valors, None);
-    }
-    let resultat = demana(&estat, definicio, &valors, Mode::Simula).await;
-    formulari(definicio, &valors, Some(resultat))
+    let hi_ha_dades = !valors.is_empty() || definicio.camps.is_empty();
+    let resultat = if definicio.escriu || !hi_ha_dades {
+        None
+    } else {
+        Some(demana(&estat, definicio, &valors, Mode::Simula).await)
+    };
+    formulari(&estat, definicio, &valors, resultat).await
 }
 
 /// Simula un canvi, o el desa si ja s'ha confirmat.
@@ -128,7 +132,7 @@ async fn envia(
         Mode::Simula
     };
     let resultat = demana(&estat, definicio, &valors, mode).await;
-    formulari(definicio, &valors, Some(resultat))
+    formulari(&estat, definicio, &valors, Some(resultat)).await
 }
 
 fn te_pagina(nom: &str) -> bool {
@@ -144,7 +148,6 @@ fn definicio<'a>(estat: &'a Estat, nom: &str) -> Result<&'a Definicio, Error> {
     }
 }
 
-/// Crida el catàleg en un fil a part, perquè desar no aturi les altres pàgines.
 async fn demana(
     estat: &Estat,
     definicio: &Definicio,
@@ -152,7 +155,17 @@ async fn demana(
     mode: Mode,
 ) -> Result<Resposta, Error> {
     let entrada = Camp::entrada(&definicio.camps, |nom| valors.get(nom).map(String::as_str))?;
-    let (estat, nom) = (estat.clone(), definicio.nom);
+    crida(estat, definicio.nom, entrada, mode).await
+}
+
+/// Crida el catàleg en un fil a part, perquè desar no aturi les altres pàgines.
+async fn crida(
+    estat: &Estat,
+    nom: &'static str,
+    entrada: Value,
+    mode: Mode,
+) -> Result<Resposta, Error> {
+    let estat = estat.clone();
     tokio::task::spawn_blocking(move || {
         estat
             .cataleg
@@ -162,16 +175,34 @@ async fn demana(
     .map_err(|e| Error::Intern(e.to_string()))?
 }
 
-fn formulari(
+/// Els anys que es poden triar. També es demanen al catàleg, com tota la resta.
+async fn anys_oberts(estat: &Estat) -> Result<Vec<String>, Error> {
+    let resposta = crida(estat, "any.llista", json!({}), Mode::Simula).await?;
+    let anys = resposta.dades["anys"].as_array();
+    Ok(anys.into_iter().flatten().map(Value::to_string).collect())
+}
+
+async fn formulari(
+    estat: &Estat,
     definicio: &Definicio,
     valors: &Valors,
     resultat: Option<Result<Resposta, Error>>,
 ) -> Response {
+    let tria_any = |camp: &Camp| camp.tipus == TipusCamp::AnyObert;
+    let anys = if definicio.camps.iter().any(tria_any) {
+        match anys_oberts(estat).await {
+            Ok(anys) => anys,
+            Err(e) => return pagina_d_error(&e),
+        }
+    } else {
+        Vec::new()
+    };
     let camps = definicio
         .camps
         .iter()
         .map(|camp| CampAmbValor {
             camp,
+            opcions: tria_any(camp).then_some(anys.as_slice()),
             valor: valors.get(&camp.nom).map_or("", String::as_str),
         })
         .collect();
@@ -180,10 +211,21 @@ fn formulari(
         Some(Ok(r)) => (StatusCode::OK, Some(r), None),
         Some(Err(e)) => (codi(&e), None, Some(text_public(&e))),
     };
+    let desat = resposta.as_ref().is_some_and(|r| r.desat);
+    // Un cop hi ha el resultat, el formulari només fa nosa: es torna enrere. Si
+    // encara s'ha de confirmar, es deixa per si s'hi vol canviar alguna cosa.
+    let acabat = resposta.is_some() && (desat || !definicio.escriu);
+    let enrere = if acabat && !definicio.escriu && !definicio.camps.is_empty() {
+        format!("/operacio/{}", definicio.nom)
+    } else {
+        "/".to_owned()
+    };
     let pagina = Formulari {
         definicio,
         camps,
-        desat: resposta.as_ref().is_some_and(|r| r.desat),
+        desat,
+        acabat,
+        enrere,
         informe: resposta.map(|r| r.informe),
         error,
         confirma: CONFIRMA,
@@ -195,7 +237,10 @@ fn codi(error: &Error) -> StatusCode {
     match error {
         Error::OperacioDesconeguda(_) | Error::NoTrobat(_) => StatusCode::NOT_FOUND,
         Error::SensePermis(_) => StatusCode::FORBIDDEN,
-        Error::DadesIncorrectes(_) | Error::Regla(_) => StatusCode::UNPROCESSABLE_ENTITY,
+        Error::DadesIncorrectes(_)
+        | Error::FaltaCamp { .. }
+        | Error::NoEsEnter { .. }
+        | Error::Regla(_) => StatusCode::UNPROCESSABLE_ENTITY,
         Error::Intern(_) => StatusCode::INTERNAL_SERVER_ERROR,
     }
 }
@@ -206,7 +251,7 @@ fn text_public(error: &Error) -> String {
         eprintln!("{error}");
         return "hi ha hagut un error del programa i no s'ha desat res".to_owned();
     }
-    error.to_string()
+    error.clone().amb_titols().to_string()
 }
 
 fn pagina_d_error(error: &Error) -> Response {
@@ -231,13 +276,15 @@ fn pinta(codi: StatusCode, pagina: &impl Template) -> Response {
 struct CampAmbValor<'a> {
     camp: &'a Camp,
     valor: &'a str,
+    /// Si només es pot triar d'una llista, què hi ha.
+    opcions: Option<&'a [String]>,
 }
 
 impl CampAmbValor<'_> {
     /// Quin teclat ha d'obrir el mòbil.
     fn teclat(&self) -> &'static str {
         match self.camp.tipus {
-            TipusCamp::Enter => "numeric",
+            TipusCamp::Enter | TipusCamp::AnyObert => "numeric",
             TipusCamp::Import => "decimal",
             TipusCamp::Text => "text",
         }
@@ -257,6 +304,9 @@ struct Formulari<'a> {
     camps: Vec<CampAmbValor<'a>>,
     informe: Option<Informe>,
     desat: bool,
+    /// Si ja no queda res per omplir.
+    acabat: bool,
+    enrere: String,
     error: Option<String>,
     confirma: &'static str,
 }

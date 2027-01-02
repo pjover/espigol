@@ -15,6 +15,8 @@ pub trait Magatzem: Send + Sync {
 }
 
 pub trait Transaccio {
+    /// Els anys oberts, del més nou al més vell.
+    fn anys(&mut self) -> Result<Vec<u16>, Error>;
     fn carrega_any(&mut self, numero: u16) -> Result<Option<Any>, Error>;
     /// Desa un any nou. Falla si ja hi és.
     fn crea_any(&mut self, any: &Any) -> Result<(), Error>;

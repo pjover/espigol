@@ -99,7 +99,10 @@ impl Definicio {
             .iter()
             .find(|c| c.obligatori && !valors.contains_key(&c.nom))
         {
-            return Err(Error::DadesIncorrectes(format!("falta «{}»", camp.nom)));
+            return Err(Error::FaltaCamp {
+                nom: camp.nom.clone(),
+                titol: camp.titol.clone(),
+            });
         }
         if let Some(nom) = valors
             .keys()
@@ -131,7 +134,11 @@ impl Cataleg {
 
     /// Cada operació nova s'ha d'afegir aquí.
     pub fn totes() -> Vec<Definicio> {
-        vec![Definicio::de::<any::Obre>(), Definicio::de::<any::Mostra>()]
+        vec![
+            Definicio::de::<any::Obre>(),
+            Definicio::de::<any::Mostra>(),
+            Definicio::de::<any::Llista>(),
+        ]
     }
 
     pub fn definicions(&self) -> &[Definicio] {
