@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titol %}Espígol{% endblock %}</title>
+<style>
+:root { color-scheme: light dark; --accent: light-dark(#5b4a8a, #b9a8ea); --vora: light-dark(#cfcadd, #4a4560); }
+body { font: 1.05rem/1.5 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1rem; }
+a { color: var(--accent); }
+label { display: block; margin-top: 1rem; font-weight: 600; }
+small { display: block; font-weight: 400; }
+input { box-sizing: border-box; width: 100%; font: inherit; padding: .5rem; border: 1px solid var(--vora); border-radius: .4rem; }
+button { font: inherit; margin-top: 1rem; padding: .6rem 1.2rem; border: 1px solid var(--accent); border-radius: .4rem; background: none; color: var(--accent); cursor: pointer; }
+button.principal { background: var(--accent); color: light-dark(#fff, #1b1729); }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .5rem 0; border-bottom: 1px solid var(--vora); font-weight: 400; }
+td { text-align: right; font-variant-numeric: tabular-nums; }
+.avis { border-left: .3rem solid var(--accent); padding: .5rem 1rem; margin: 1rem 0; }
+</style>
+</head>
+<body>
+<nav><a href="/">Espígol</a></nav>
+<main>{% block cos %}{% endblock %}</main>
+</body>
+</html>

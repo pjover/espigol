@@ -1,0 +1,126 @@
+use std::sync::Arc;
+
+use axum::Router;
+use axum::body::{Body, to_bytes};
+use axum::http::{Request, StatusCode};
+use espigol_operacions::proves::{MagatzemEnMemoria, cataleg, persona};
+use espigol_operacions::{Cataleg, Rol};
+use espigol_portes::web::{PAGINES, rutes};
+use tower::ServiceExt;
+
+const AQUI: &str = "127.0.0.1:8127";
+
+fn web(rol: Rol) -> (Router, Arc<MagatzemEnMemoria>) {
+    let (c, magatzem) = cataleg();
+    (rutes(Arc::new(c), persona("Aina", rol)), magatzem)
+}
+
+async fn crida(web: &Router, peticio: Request<Body>) -> (StatusCode, String) {
+    let resposta = web.clone().oneshot(peticio).await.unwrap();
+    let codi = resposta.status();
+    let cos = to_bytes(resposta.into_body(), 1 << 20).await.unwrap();
+    (codi, String::from_utf8(cos.to_vec()).unwrap())
+}
+
+async fn mira(web: &Router, adreca: &str) -> (StatusCode, String) {
+    let peticio = Request::get(adreca).header("host", AQUI);
+    crida(web, peticio.body(Body::empty()).unwrap()).await
+}
+
+async fn envia(web: &Router, origen: Option<&str>, cos: &str) -> (StatusCode, String) {
+    let mut peticio = Request::post("/operacio/any.obre")
+        .header("host", AQUI)
+        .header("content-type", "application/x-www-form-urlencoded");
+    if let Some(origen) = origen {
+        peticio = peticio.header("origin", origen);
+    }
+    crida(web, peticio.body(Body::from(cos.to_owned())).unwrap()).await
+}
+
+const D_AQUI: Option<&str> = Some("http://127.0.0.1:8127");
+
+/// La regla del projecte: tota operació té interfície web.
+#[tokio::test]
+async fn tota_operacio_te_pagina() {
+    let (web, _) = web(Rol::Administrador);
+    for d in Cataleg::totes() {
+        let (codi, html) = mira(&web, &format!("/operacio/{}", d.nom)).await;
+        assert_eq!(codi, StatusCode::OK, "{} no té pàgina web", d.nom);
+        for camp in &d.camps {
+            assert!(
+                html.contains(&format!("name=\"{}\"", camp.nom)),
+                "a la pàgina de {} hi falta «{}»",
+                d.nom,
+                camp.nom
+            );
+        }
+    }
+    for (nom, _) in PAGINES {
+        assert!(
+            Cataleg::totes().iter().any(|d| d.nom == *nom),
+            "{nom} té pàgina però no és al catàleg"
+        );
+    }
+}
+
+#[tokio::test]
+async fn primer_ensenya_com_quedaria_i_despres_desa() {
+    let (web, magatzem) = web(Rol::Administrador);
+    let dades = "any=2027&corrent=1234%2C56&inversio=2000";
+
+    let (codi, html) = envia(&web, D_AQUI, dades).await;
+    assert_eq!(codi, StatusCode::OK);
+    assert!(html.contains("1.234,56 €") && html.contains("Confirma i desa"));
+    assert!(magatzem.registre().is_empty());
+
+    let (codi, html) = envia(&web, D_AQUI, &format!("{dades}&_confirma=si")).await;
+    assert_eq!(codi, StatusCode::OK);
+    assert!(html.contains("Desat."));
+    assert_eq!(magatzem.registre()[0].porta, "web");
+
+    let (_, html) = mira(&web, "/operacio/any.mostra?any=2027").await;
+    assert!(html.contains("1.234,56 €"));
+}
+
+#[tokio::test]
+async fn una_adreca_no_desa_mai_res() {
+    let (web, magatzem) = web(Rol::Administrador);
+    mira(
+        &web,
+        "/operacio/any.obre?any=2027&corrent=1&inversio=2&_confirma=si",
+    )
+    .await;
+    assert!(magatzem.registre().is_empty());
+}
+
+#[tokio::test]
+async fn una_altra_web_no_hi_pot_entrar() {
+    let (web, magatzem) = web(Rol::Administrador);
+    let dades = "any=2027&corrent=1&inversio=2&_confirma=si";
+    for origen in [Some("http://dolent.example"), Some("null"), None] {
+        let (codi, _) = envia(&web, origen, dades).await;
+        assert_eq!(codi, StatusCode::FORBIDDEN, "{origen:?}");
+    }
+    let peticio = Request::get("/").header("host", "dolent.example");
+    let (codi, _) = crida(&web, peticio.body(Body::empty()).unwrap()).await;
+    assert_eq!(codi, StatusCode::FORBIDDEN);
+    assert!(magatzem.registre().is_empty());
+}
+
+#[tokio::test]
+async fn el_que_s_escriu_no_es_torna_codi() {
+    let (web, _) = web(Rol::Administrador);
+    let (codi, html) = mira(&web, "/operacio/any.mostra?any=%3Cscript%3E").await;
+    assert_eq!(codi, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(!html.contains("<script>"));
+}
+
+#[tokio::test]
+async fn un_soci_no_veu_les_operacions_d_administrador() {
+    let (web, magatzem) = web(Rol::SociProductor);
+    let (_, html) = mira(&web, "/").await;
+    assert!(html.contains("any.mostra") && !html.contains("any.obre"));
+    let (codi, _) = envia(&web, D_AQUI, "any=2027&corrent=1&inversio=2&_confirma=si").await;
+    assert_eq!(codi, StatusCode::FORBIDDEN);
+    assert!(magatzem.registre().is_empty());
+}

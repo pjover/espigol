@@ -1,0 +1,22 @@
+[package]
+name = "espigol-operacions"
+description = "El catàleg d'operacions i els ports"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+# Adaptadors en memòria, només per a les proves.
+proves = []
+
+[dependencies]
+espigol-domini.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+espigol-operacions = { path = ".", features = ["proves"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,17 @@
+[package]
+name = "espigol-domini"
+description = "Regles i càlculs. No depèn de bases de dades, fitxers ni pantalles"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+rust_decimal.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
