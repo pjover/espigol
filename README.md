@@ -61,6 +61,33 @@ El primer cop, la web demana que es repassin les dades. De moment només s'obre 
 
 `espigol --version` diu de quin commit surt el programa instal·lat.
 
+### Fer les claus de les còpies de seguretat
+
+Les còpies de seguretat van amb dues claus: una les tanca i l'altra les obre. Es fan un sol cop, **a l'ordinador de qui tendrà la clau que obre**:
+
+```bash
+espigol copia claus --a ~/clau-que-tanca.txt
+```
+
+| Clau | On surt | On ha d'anar |
+|---|---|---|
+| La que tanca | Al fitxer `clau-que-tanca.txt` | A la màquina on funciona el programa. No és secreta |
+| La que obre | Només a la pantalla | Al gestor de contrasenyes, i impresa dins un sobre tancat. **És secreta:** qui la té pot llegir totes les còpies |
+
+- Executa-ho en una finestra de terminal normal, **mai dins el xat amb un agent**: el que surt allà queda desat.
+- La que obre no es desa enlloc. Si tanques la finestra sense guardar-la, esborra el fitxer i torna a començar.
+- Si el fitxer ja existeix, l'ordre s'atura i no el toca.
+
+Amb les claus fetes, aquestes ordres fan una còpia i la tornen a obrir:
+
+```bash
+mkdir -p ~/copies
+espigol copia fes --a ~/copies --clau ~/clau-que-tanca.txt
+espigol copia recupera ~/copies/FITXER.age --a ~/recuperada
+```
+
+`recupera` demana la clau que obre i deixa les dades sense tancar a `~/recuperada`: quan acabis, esborra aquesta carpeta. El que s'ha de fer si es perden les dades és a [`docs/full-del-sobre.md`](docs/full-del-sobre.md).
+
 ## Llicència
 
 GPL-3.0. Vegeu [LICENSE](LICENSE).
