@@ -93,9 +93,8 @@ fn ve_d_aqui(metode: &Method, capcaleres: &HeaderMap) -> bool {
 async fn inici(State(estat): State<Estat>) -> Response {
     let operacions = estat
         .cataleg
-        .definicions()
-        .iter()
-        .filter(|d| te_pagina(d.nom) && d.permis.deixa(&estat.qui))
+        .definicions_per_a(&estat.qui)
+        .filter(|d| te_pagina(d.nom))
         .collect();
     pinta(StatusCode::OK, &Inici { operacions })
 }
