@@ -16,7 +16,7 @@ Espígol porta els doblers dels ajuts d'una cooperativa de poques desenes de soc
 4. Les dades personals surten tapades sempre, si el programa no demana expressament el contrari.
 5. Tot es pot construir i provar sense esperar Meta, amb missatges de mentida.
 
-**No hi entra:** les finques i els contractes de lloguer, els avisos que surten de nosaltres (com una reclamació), portar les dades de la v1 (#9), el desplegament (#27) i la connexió amb Meta (#28).
+**No hi entra:** les seccions i el seu rol, les finques i els contractes de lloguer, els avisos que surten de nosaltres (com una reclamació), portar les dades de la v1 (#9), el desplegament (#27) i la connexió amb Meta (#28).
 
 ## Paraules
 
@@ -27,7 +27,7 @@ Espígol porta els doblers dels ajuts d'una cooperativa de poques desenes de soc
 | Rol | Què pot fer algú: comú, secció, Tresorer o administrador |
 | Catàleg | La llista de tot el que es pot demanar al programa. Mira els permisos i apunta els canvis |
 | Agent | Un programa d'intel·ligència artificial que fa servir Espígol |
-| Identificador de WhatsApp | Un codi que Meta posa a cada persona i que ens envia amb cada missatge. Sempre és el mateix |
+| Identificador de WhatsApp | Un codi que Meta posa a cada persona i que ens envia amb cada missatge. Només canvia si la persona canvia de número |
 | Sessió | El temps que la web recorda qui ets |
 | Empremta | Un resum d'un text que permet comprovar-lo sense guardar-lo |
 | Porta d'emergència | Un enllaç que fa l'administrador des de la terminal quan el WhatsApp no va |
@@ -36,7 +36,7 @@ Espígol porta els doblers dels ajuts d'una cooperativa de poques desenes de soc
 
 Algú pot entrar si no és de baixa **i** és soci productor o té algun rol. Es calcula cada vegada a partir de la fitxa. Per això, una baixa o un rol que es lleva valen a la pàgina següent, encara que la sessió sigui oberta.
 
-«Productor» és un **tipus** de soci (productor, patrocinador o col·laborador), i no un rol. El rol de secció va lligat a una o més seccions.
+«Productor» és un **tipus** de soci (productor, patrocinador o col·laborador), i no un rol. El rol de secció va lligat a una o més seccions, i es farà amb les previsions: fins llavors no serveix de res.
 
 ## Entrar
 
@@ -78,6 +78,8 @@ Es fa quan el soci encara no ha comprovat el seu WhatsApp, i es repeteix si l'ad
 
 La segona fila protegeix d'un cas concret: un soci deixa el seu número i l'operadora el dona a una altra persona. El telèfon és el mateix, però l'identificador no.
 
+Meta [envia l'identificador a tots els missatges i el canvia quan algú canvia de número](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids/). Si passa això, el soci només ha de repetir el primer cop.
+
 ### Què contesta el xat
 
 | Moment | Text |
@@ -96,17 +98,16 @@ Les majúscules, els espais i els punts no compten: «Entrar.» també val. El c
 
 | Cosa | Límit |
 |---|---|
-| Codi | 10 minuts i cinc intents. Un de nou anul·la l'anterior |
-| Codis per fitxa | Tres cada hora |
-| Correus que pot escriure un mateix WhatsApp | Cinc cada hora |
+| Codi | 10 minuts i cinc intents. Un de nou anul·la l'anterior del mateix WhatsApp |
+| Codis que pot demanar un mateix WhatsApp | Tres cada hora, tant si el correu hi és com si no |
 | Enllaç | 15 minuts i un sol ús. Un de nou anul·la l'anterior |
 | Sessió | 7 dies des que s'hi entra |
 
-Quan es passa un límit, s'ha d'esperar. La fitxa no es bloca mai, perquè un desconegut no pugui deixar fora un soci.
+Quan es passa un límit, s'ha d'esperar. Els límits són de qui escriu, i no de la fitxa. Així, un desconegut que escrigui el correu d'un soci només es gasta els seus intents, i no el deixa fora.
 
 ### L'enllaç
 
-Obrir-lo només mostra un botó, «Entra a Espígol». El botó és el que el gasta. Alguns programes de correu i de xat obren els enllaços tots sols per mirar-los, i sense el botó el gastarien ells.
+Obrir-lo només mostra un botó, «Entra com a» i l'àlies del soci. El botó és el que el gasta. Si l'àlies no és el seu, qui l'ha obert sap que la fitxa està malament abans de veure cap dada. Alguns programes de correu i de xat obren els enllaços tots sols per mirar-los, i sense el botó el gastarien ells.
 
 ### La porta d'emergència
 
@@ -140,13 +141,13 @@ El que hi ha al catàleg també ho poden demanar els agents. Si fer un enllaç h
 | NIF | No. Si hi és, no es repeteix i la lletra ha de ser bona | El soci i l'administrador |
 | Correu | No, però sense correu no es pot fer el primer cop | El soci i l'administrador |
 | Mòbil | No. Si hi és, no es repeteix | L'administrador |
-| Tipus, rols i seccions | El tipus, sí | L'administrador |
+| Tipus i rols | El tipus, sí | L'administrador |
 | Data d'alta, aportació i baixa | La data d'alta, sí | L'administrador |
 
 - **Un soci no s'esborra:** es dona de baixa, i es pot tornar a donar d'alta.
 - **Sempre hi ha d'haver un administrador que pugui entrar.** No es pot donar de baixa el darrer ni llevar-li el rol.
-- **Si un soci es canvia el NIF,** val de seguida i l'administrador en veu l'avís a la seva pàgina d'inici durant 30 dies. La fitxa no queda marcada.
-- **Si un soci es canvia el correu,** l'antic val fins que obre un enllaç que arriba al nou. Un correu mal escrit no el deixaria tornar a fer el primer cop.
+- **Si un soci es canvia el NIF,** val de seguida i l'administrador en veu l'avís a la seva pàgina d'inici durant 30 dies. Surt del registre de canvis; la fitxa no queda marcada.
+- **Si un soci es canvia el correu,** val de seguida. Si s'equivoca, el torna a canviar ell o l'administrador.
 - **Per canviar dos mòbils entre ells,** se'n buida un primer.
 - **Mòbils i correus es comparen nets:** sense espais, amb el prefix del país i sense distingir majúscules. Un mòbil sense prefix és espanyol.
 - **Dos socis poden tenir el mateix correu,** i l'administrador en rep un avís en desar-lo. Si cap dels dos missatges no duu telèfon, no se sap de qui és: s'ha de fer servir la porta d'emergència.
@@ -155,14 +156,16 @@ La fitxa creixerà amb taules noves per a les finques i els contractes. No s'hi 
 
 ## Les dades personals
 
-Són quatre: NIF, telèfon, correu i identificador de WhatsApp.
+El NIF, el telèfon, el correu i l'identificador de WhatsApp són les més delicades, i surten sempre tapades. De la resta de la fitxa, cadascú en veu només això:
 
 | Qui | Què veu dels altres |
 |---|---|
 | Soci, comú i secció | L'àlies |
 | Tresorer | L'àlies i el telèfon |
-| Administrador | Tot, menys l'identificador |
+| Administrador | Tota la fitxa, menys l'identificador |
 | Agents | L'àlies |
+
+Les operacions que mostren socis tornen una d'aquestes tres vistes, segons qui ho demana. Les dades tapades són la segona barrera, per si una vista s'equivoca.
 
 De si mateix, cada soci ho veu tot menys l'identificador, que no surt enlloc.
 
@@ -180,7 +183,7 @@ De si mateix, cada soci ho veu tot menys l'identificador, que no surt enlloc.
 | Decisió | Alternativa descartada | Per què |
 |---|---|---|
 | S'hi entra pel WhatsApp | Per correu | Els socis l'usen cada dia. Com que escriuen ells primer, no fa falta cap text aprovat per Meta |
-| El WhatsApp és obligatori | Poder fer-ho tot per la web sense WhatsApp | Una sola manera d'entrar és més fàcil d'explicar i de mantenir |
+| El WhatsApp és obligatori | Poder fer-ho tot per la web sense WhatsApp | Una sola manera d'entrar és més fàcil d'explicar i de mantenir. A canvi, sense Meta no hi entra cap soci, llevat de la porta d'emergència |
 | Codi per correu, escrit al xat | Un enllaç al correu que demana el mòbil | Té menys passes i serveix si el telèfon és amagat |
 | Codi per correu | Tres xifres del NIF | El NIF el coneix massa gent, i el codi també comprova que el correu funciona |
 | Codi per correu | Un codi donat en mà per l'administrador | Hauria de veure els socis un per un |
@@ -193,7 +196,7 @@ De si mateix, cada soci ho veu tot menys l'identificador, que no surt enlloc.
 | Meta bloca el número o tarda a donar permisos | La porta d'emergència |
 | Algú enganya un soci perquè li digui el codi | El correu l'avisa. El risc hi és, i l'acceptam |
 | Algú roba el WhatsApp de l'administrador i veu totes les fitxes | L'acceptam per ara. Queda escrit per tornar-ho a mirar abans de portar-hi doblers |
-| Una fitxa té el mòbil i el correu d'una altra persona | La primera pàgina diu «Ets tu?» amb l'àlies, i res més, abans d'ensenyar les dades |
+| Una fitxa té el mòbil i el correu d'una altra persona | El botó d'entrar diu l'àlies del soci |
 | Només en Pere pot fer enllaços d'emergència | L'acceptam: els socis esperaran |
 
 ---
@@ -206,7 +209,7 @@ De si mateix, cada soci ho veu tot menys l'identificador, que no surt enlloc.
 |---|---|---|
 | `Soci`, `Rol`, `TipusSoci`, `Nif`, `Telefon`, `Correu` | `espigol-domini` | Nous, amb les seves regles. No s'escriuen ni es converteixen en JSON |
 | `Context { qui, porta, ara }` | `espigol-operacions` | El rep cada operació |
-| `Qui::Persona { soci, alies, productor, rols, seccions }` | `espigol-operacions` | Substitueix el nom i els rols d'ara. `Rol::SociProductor` desapareix |
+| `Qui::Persona { soci, alies, productor, rols }` | `espigol-operacions` | Substitueix el nom i els rols d'ara. `Rol::SociProductor` desapareix |
 | `Acces` | `espigol-operacions`, mòdul `acces` | Nou. Codis, enllaços i sessions |
 | Ports `Missatger` (enviar xat i correu) i `Atzar` | `espigol-operacions` | Nous. L'atzar és un port perquè les proves siguin sempre iguals |
 | Taules noves i pas de versió | `espigol-adaptadors` | `sqlite.rs` |
@@ -214,24 +217,19 @@ De si mateix, cada soci ho veu tot menys l'identificador, que no surt enlloc.
 
 ## Qui pot fer una operació
 
-`Permis` passa a dir, per a cada operació, qui la pot fer i què hi pot fer un agent:
+Cada operació ha de dir, a més del permís, si **la poden fer servir els agents**: sí o no. No hi ha valor per defecte, i qui escriu una operació ho ha de triar.
 
-| Agents | Vol dir | Exemple |
-|---|---|---|
-| `Consulta` | La pot fer, perquè no desa res | `any.mostra` |
-| `NomesSimula` | La pot simular | `any.obre` |
-| `Res` | No surt a la llista d'eines i el catàleg la rebutja | `soci.canvia` |
-
-No hi ha cap valor per defecte: qui escriu una operació l'ha de triar.
+- Si és que no, no surt a la llista d'eines i el catàleg la rebutja.
+- Si és que sí, un agent pot consultar o simular, però no desa mai. Si l'operació escriu o no ja ho diu `ESCRIU`.
+- Avui el catàleg deixa passar els agents a totes les operacions. Això desapareix.
 
 ## Operacions noves
 
 | Operació | Qui | Agents |
 |---|---|---|
-| `soci.crea`, `soci.canvia`, `soci.baixa`, `soci.reactiva`, `soci.rols` | Administrador | `Res` |
-| `soci.llista`, `soci.mostra` | Administrador i Tresorer | `Consulta`, amb les dades tapades |
-| `dades.mostra`, `dades.canvia`, `dades.confirma` | Cadascú, només les seves | `Res` |
-| `seccio.crea`, `seccio.llista` | Administrador; la llista, tothom | `Res`; la llista, `Consulta` |
+| `soci.crea`, `soci.canvia`, `soci.baixa`, `soci.reactiva`, `soci.rols` | Administrador | No |
+| `soci.llista`, `soci.mostra` | Administrador i Tresorer | Sí: només l'àlies |
+| `dades.mostra`, `dades.canvia`, `dades.confirma` | Cadascú, només les seves | No |
 
 - A `soci.canvia` i `dades.canvia`, una dada que no hi és no es toca, i una de buida s'esborra.
 - Les operacions de `dades` no demanen de quin soci es tracta: surt del `Context`. Així ningú no pot demanar les d'un altre.
@@ -239,20 +237,18 @@ No hi ha cap valor per defecte: qui escriu una operació l'ha de triar.
 
 ## Les taules
 
-La versió de les taules passa d'1 a 2. En obrir un fitxer de la versió 1, el programa en fa una còpia al costat i l'actualitza dins una sola transacció. Un fitxer més nou que el programa no s'obre.
+La versió de les taules passa d'1 a 2. En obrir un fitxer de la versió 1, el programa l'actualitza dins una sola transacció: si falla, queda com estava. Un fitxer més nou que el programa no s'obre.
 
-| Taula | Columnes |
+| Taula | Què desa |
 |---|---|
-| `socis` | número, nom, llinatges, àlies, NIF, mòbil, correu, correu pendent, tipus, alta, aportació, baixa, identificador de WhatsApp, data de confirmació |
-| `rols` | soci, rol, secció (només per al rol de secció) |
-| `seccions` | codi, nom |
-| `codis` | identificador de WhatsApp, soci, empremta, caduca, errors |
-| `enllacos` | empremta, soci, per a què serveix (entrar o confirmar un correu), caduca, gastat |
-| `sessions` | empremta, soci, caduca |
-| `intents` | qui (identificador o soci), què, quan. Per comptar els límits |
-| `registre` | S'hi afegeixen el número de qui ho fa, el soci afectat i les dades que han canviat |
+| `socis` | La fitxa, l'identificador de WhatsApp i quan el soci va confirmar les dades |
+| `rols` | Quins rols té cada soci |
+| `codis` | L'empremta de cada codi, de quin WhatsApp és, quan caduca i els errors. També els que s'han demanat amb un correu que no tenim, per poder comptar el límit |
+| `enllacos` | L'empremta, el soci, quan caduca i si s'ha gastat |
+| `sessions` | L'empremta, el soci i quan caduca |
+| `registre` | Hi guanya el número de qui ho fa i el soci afectat. Per a les operacions de soci i de dades, `entrada` només desa **els noms** dels camps que canvien. Les altres, com `any.obre`, continuen desant els valors |
 
-Els registres de la versió 1 es queden com estan. Les files caducades de `codis`, `enllacos`, `sessions` i `intents` s'esborren quan algú entra.
+Els registres de la versió 1 es queden com estan. El que fa més d'una hora que ha caducat s'esborra quan algú entra.
 
 ## La peça `Acces`
 
@@ -268,7 +264,8 @@ enllac_emergencia(qui, soci) -> enllac
 - Un codi equivocat és un **resultat**, no un error. El magatzem desfà els canvis quan una operació acaba en error, i el comptador d'intents no pujaria mai.
 - Els enllaços i les sessions són 32 bytes a l'atzar. Només se'n desa l'empremta (SHA-256).
 - Del codi de sis xifres també se'n desa l'empremta, però és fàcil de desfer. El que el protegeix són els 10 minuts i els cinc intents.
-- Els missatges s'envien després de desar. Si l'enviament falla, el soci torna a escriure «entrar».
+- Els missatges s'envien després de desar. Si el correu falla i el soci s'ha reconegut pel telèfon, el xat diu «Ara no podem enviar el correu. Torna-ho a provar d'aquí a una estona», i aquell codi no compta.
+- Meta pot enviar el mateix missatge dues vegades. El #28 ha de descartar els repetits abans de cridar `rep_missatge`.
 - El port del magatzem per a `Acces` només té les taules de l'entrada, i de la fitxa, el que fa falta per reconèixer algú. Així no pot canviar res més.
 
 ## La web
@@ -282,7 +279,7 @@ enllac_emergencia(qui, soci) -> enllac
 ## La terminal
 
 - `--persona` passa a ser l'àlies o el número d'un soci que existeixi. Hi continua fent d'administrador.
-- **El primer administrador:** si no hi ha cap soci, `espigol soci crea … --rol administrador` no demana `--persona`. Al registre hi surt «terminal».
+- **El primer administrador:** si no hi ha cap soci, `espigol soci crea` no demana `--persona`, i la primera fitxa surt amb el rol d'administrador. Al registre hi surt «terminal».
 - **`espigol xat`** és el WhatsApp de mentida: escrius com si fossis un telèfon i veus què contesta, amb els correus inclosos. Només funciona des de la terminal; no hi ha cap adreça web que faci el mateix.
 
 ## Proves
@@ -293,6 +290,7 @@ enllac_emergencia(qui, soci) -> enllac
 | Cada rol | Algú veu o canvia el que la taula d'aquest document no li permet |
 | Primer cop | Amb els mòbils canviats, entra algú |
 | Número reaprofitat | Un identificador nou amb un telèfon conegut entra sense codi |
+| Desconegut | Algú demana codis amb el correu d'un soci, i el soci ja no hi pot entrar |
 | Límits | El sisè intent o un codi caducat valen |
 | Enllaç | Serveix dos cops, o obrir-lo el gasta |
 | A l'instant | Un soci de baixa veu cap pàgina més |
@@ -307,8 +305,8 @@ En Pere ha donat el vistiplau per canviar les proves que donen per fet que a la 
 
 | Document | Què |
 |---|---|
-| `docs/producte.md` | La fitxa, qui veu què, el tipus de soci separat dels rols |
-| `docs/arquitectura.md` | «Qui és cadascú», l'excepció del catàleg, les dades tapades i la porta d'emergència |
+| `docs/producte.md` | Es lleva «Qui no vulgui WhatsApp ho ha de poder fer tot per la web». La fitxa, qui veu què, el tipus de soci separat dels rols |
+| `docs/arquitectura.md` | «Qui és cadascú», l'excepció del catàleg, les dades tapades i la porta d'emergència. Es corregeixen l'enllaç «per correu o WhatsApp» i la frase que diu que sense el permís de Meta la web pot sortir igualment |
 | `README.md` | Com s'entra a la web per provar-la |
 | `CLAUDE.md` | L'excepció a la regla del catàleg |
 
@@ -317,7 +315,7 @@ En Pere ha donat el vistiplau per canviar les proves que donen per fet que a la 
 | Ordre | Tiquet | Què hi entra |
 |---|---|---|
 | 1 | Nou: fonaments | `Context`, permisos dels agents, dades tapades, registre sense valors i pas de versió de les taules |
-| 2 | Nou: fitxes i rols | Operacions de soci i secció, la pàgina de la fitxa i la llista |
+| 2 | Nou: fitxes i rols | Operacions de soci, la pàgina de la fitxa i la llista |
 | 3 | #25: entrar | `Acces`, sessions, porta d'emergència i `espigol xat` |
 | 4 | #27: desplegar | Abans, les còpies de seguretat (#26) |
 | 5 | #28: WhatsApp i correu de veres | El servidor SMTP, que ja tenim. L'adreça i la contrasenya es llegeixen de fora del repositori |
@@ -332,12 +330,7 @@ En Pere encara no ho ha vist:
 2. Repetir el primer cop si un telèfon conegut arriba amb un identificador nou.
 3. Una sola resposta per a un desconegut i per a un soci que no pot entrar.
 4. Sempre hi ha d'haver un administrador.
-5. Un correu nou no val fins que es comprova.
-6. La pàgina «Ets tu?».
+5. El botó d'entrar diu l'àlies.
+6. Les seccions i el seu rol es deixen per a les previsions.
 7. `espigol xat`, el WhatsApp de mentida.
 8. Els agents no poden ni simular canvis a les fitxes.
-
-## Per comprovar abans del #28
-
-- Que Meta envia l'identificador a tots els missatges, també quan hi ha telèfon.
-- Si l'identificador canvia quan algú canvia de número.
