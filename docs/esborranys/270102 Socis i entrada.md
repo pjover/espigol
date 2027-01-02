@@ -16,6 +16,7 @@ Ara no hi ha manera de saber qui fa servir la web. Abans d'obrir-la als socis, e
 - Els avisos que surten de nosaltres, com una reclamació, necessiten textos aprovats per Meta i costen uns cèntims. No són feina del #25.
 - El primer administrador es crea des de la terminal.
 - En donar-se d'alta, el soci corregeix les seves dades i les confirma.
+- **Porta d'emergència.** Si el WhatsApp falla, una ordre de terminal fa un enllaç d'un sol ús per a una persona, i queda apuntat al registre. Només la fa servir l'administrador, i mai des de la web.
 - El correu serveix per comprovar qui és el soci el primer cop. També pot ser una còpia de la informació important.
 
 ## Riscs
@@ -69,8 +70,12 @@ L'adreça no fa falta. La fitxa ha de poder créixer: més endavant s'hi afegira
 
 Propostes, encara per aprovar:
 
-- **Porta d'emergència.** Si el WhatsApp falla, no entra ningú. Una ordre de terminal fa un enllaç d'un sol ús per a un soci, i queda apuntat al registre.
-- **Dades personals.** Els agents no han de veure cap NIF, telèfon ni correu, i el registre de canvis no n'ha de guardar cap còpia. S'ha de fer abans de la primera fitxa.
+- **Dades personals.** S'ha de fer abans de la primera fitxa:
+  - El NIF, el telèfon, el correu i el codi intern del WhatsApp són tipus propis del codi, i surten tapats si no es demana expressament el contrari.
+  - El catàleg decideix qui els veu: cada soci, els seus; l'administrador, tots; els agents, cap.
+  - El registre diu quina dada ha canviat i qui ho ha fet, sense el valor d'abans ni el nou.
+  - No surten mai als missatges d'error, a les adreces web ni al xat.
+  - Una prova crea un soci inventat i cerca les seves dades a tot el que reben els agents i al registre. Si en troba cap, falla.
 - **Qui demana cada cosa.** La web i les operacions han de saber quina persona les fa servir. Ara la web sempre fa d'administrador.
 - **L'entrada va devora el catàleg,** i no a dins: un agent no ha de poder demanar cap enllaç.
 - **La baixa i la pèrdua d'un rol valen a l'instant.**
