@@ -11,7 +11,7 @@ pub enum Qui {
         nom: String,
         rols: Vec<Rol>,
     },
-    /// Un agent d'IA. Pot consultar i simular, però no desa canvis de doblers.
+    /// Un agent d'IA. Pot consultar i simular, però no desa mai res.
     Agent,
 }
 
@@ -41,7 +41,16 @@ impl Porta {
     }
 }
 
-/// Qui pot fer una operació.
+/// El que una operació sap de qui la demana.
+#[derive(Clone, Copy, Debug)]
+pub struct Context<'a> {
+    pub qui: &'a Qui,
+    pub porta: Porta,
+    /// Segons des de l'1 de gener de 1970, en hora universal.
+    pub ara: i64,
+}
+
+/// Quines persones poden fer una operació. Els agents van a part.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Permis {
     Tothom,
@@ -49,12 +58,10 @@ pub enum Permis {
 }
 
 impl Permis {
-    pub fn deixa(self, qui: &Qui) -> bool {
-        match (self, qui) {
-            (Self::Tothom, _) | (_, Qui::Agent) => true,
-            (Self::Nomes(permesos), Qui::Persona { rols, .. }) => {
-                rols.iter().any(|rol| permesos.contains(rol))
-            }
+    pub fn deixa(self, rols: &[Rol]) -> bool {
+        match self {
+            Self::Tothom => true,
+            Self::Nomes(permesos) => rols.iter().any(|rol| permesos.contains(rol)),
         }
     }
 }

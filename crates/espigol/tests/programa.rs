@@ -100,7 +100,13 @@ fn un_any_obert_per_la_cli_es_veu_igual_a_la_web_i_al_mcp() {
     }
 
     let [eines, vist, simulat] = pel_mcp(&carpeta);
-    assert_eq!(eines["result"]["tools"].as_array().unwrap().len(), 3);
+    let noms: Vec<_> = eines["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|eina| eina["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(noms, ["any_obre", "any_mostra", "any_llista"]);
     assert_eq!(
         vist["result"]["structuredContent"]["limits"],
         json!({"corrent": "1234.56", "inversio": "2000.00"})

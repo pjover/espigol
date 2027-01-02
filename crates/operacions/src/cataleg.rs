@@ -6,7 +6,8 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::{
-    Anotacio, Camp, Error, Informe, Magatzem, Permis, Porta, Qui, Rellotge, Transaccio, any,
+    Anotacio, Camp, Context, Error, Informe, Magatzem, Permis, Porta, Qui, Rellotge, Transaccio,
+    any,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,10 +29,14 @@ pub(crate) trait Operacio {
     const PERMIS: Permis;
     /// Si canvia dades. Les que només consulten no s'apunten al registre.
     const ESCRIU: bool;
-    /// Si crea o canvia imports. Un agent només les pot simular.
-    const CANVI_DE_DOBLERS: bool;
+    /// Si un agent la pot demanar. Si escriu, només la pot simular.
+    const PER_A_AGENTS: bool;
 
-    fn executa(t: &mut dyn Transaccio, entrada: Self::Entrada) -> Result<Self::Sortida, Error>;
+    fn executa(
+        context: &Context,
+        t: &mut dyn Transaccio,
+        entrada: Self::Entrada,
+    ) -> Result<Self::Sortida, Error>;
     fn informe(sortida: &Self::Sortida) -> Informe;
 }
 
@@ -45,7 +50,7 @@ pub struct Resposta {
     pub desat: bool,
 }
 
-type Executa = fn(&mut dyn Transaccio, Value) -> Result<(Value, Informe), Error>;
+type Executa = fn(&Context, &mut dyn Transaccio, Value) -> Result<(Value, Informe), Error>;
 
 /// El que les portes saben d'una operació.
 #[derive(Clone, Debug)]
@@ -55,7 +60,7 @@ pub struct Definicio {
     pub descripcio: &'static str,
     pub permis: Permis,
     pub escriu: bool,
-    pub canvi_de_doblers: bool,
+    pub per_a_agents: bool,
     /// Esquema JSON del que demana.
     pub esquema: Value,
     pub camps: Vec<Camp>,
@@ -73,17 +78,25 @@ impl Definicio {
             descripcio: O::DESCRIPCIO,
             permis: O::PERMIS,
             escriu: O::ESCRIU,
-            canvi_de_doblers: O::CANVI_DE_DOBLERS,
+            per_a_agents: O::PER_A_AGENTS,
             esquema,
             camps,
-            executa: |t, entrada| {
+            executa: |context, t, entrada| {
                 let entrada = serde_json::from_value(entrada)
                     .map_err(|e| Error::DadesIncorrectes(format!("dades incorrectes: {e}")))?;
-                let sortida = O::executa(t, entrada)?;
+                let sortida = O::executa(context, t, entrada)?;
                 let dades =
                     serde_json::to_value(&sortida).map_err(|e| Error::Intern(e.to_string()))?;
                 Ok((dades, O::informe(&sortida)))
             },
+        }
+    }
+
+    /// Si aquesta persona o aquest agent la pot demanar.
+    pub fn deixa(&self, qui: &Qui) -> bool {
+        match qui {
+            Qui::Persona { rols, .. } => self.permis.deixa(rols),
+            Qui::Agent => self.per_a_agents,
         }
     }
 
@@ -145,6 +158,11 @@ impl Cataleg {
         &self.definicions
     }
 
+    /// Les operacions que aquesta persona o aquest agent pot demanar.
+    pub fn definicions_per_a(&self, qui: &Qui) -> impl Iterator<Item = &Definicio> {
+        self.definicions.iter().filter(move |d| d.deixa(qui))
+    }
+
     pub fn definicio(&self, nom: &str) -> Result<&Definicio, Error> {
         self.definicions
             .iter()
@@ -161,7 +179,7 @@ impl Cataleg {
         mode: Mode,
     ) -> Result<Resposta, Error> {
         let definicio = self.definicio(nom)?;
-        if !definicio.permis.deixa(qui) {
+        if !definicio.deixa(qui) {
             return Err(Error::SensePermis(format!(
                 "{} no té permís per fer «{}»",
                 qui.nom(),
@@ -169,19 +187,24 @@ impl Cataleg {
             )));
         }
         let desa = definicio.escriu && mode == Mode::Desa;
-        if desa && definicio.canvi_de_doblers && *qui == Qui::Agent {
+        if desa && *qui == Qui::Agent {
             return Err(Error::SensePermis(
-                "un agent no pot desar canvis de doblers: només els pot simular".into(),
+                "un agent no pot desar cap canvi: només el pot simular".into(),
             ));
         }
         definicio.comprova_camps(&entrada)?;
 
         let mut resultat = None;
         self.magatzem.transaccio(desa, &mut |t| {
-            resultat = Some((definicio.executa)(t, entrada.clone())?);
+            let context = Context {
+                qui,
+                porta,
+                ara: self.rellotge.ara(),
+            };
+            resultat = Some((definicio.executa)(&context, t, entrada.clone())?);
             if desa {
                 t.anota(&Anotacio {
-                    quan: self.rellotge.ara(),
+                    quan: context.ara,
                     qui: qui.nom().to_owned(),
                     porta: porta.nom(),
                     operacio: definicio.nom,
@@ -197,5 +220,91 @@ impl Cataleg {
             informe,
             desat: desa,
         })
+    }
+}
+
+#[cfg(all(test, feature = "proves"))]
+mod proves {
+    use serde::Deserialize;
+    use serde_json::json;
+
+    use super::*;
+    use crate::Rol;
+    use crate::proves::{MagatzemEnMemoria, RellotgeFix, persona};
+
+    #[derive(Deserialize, JsonSchema)]
+    struct Res {}
+
+    /// Una operació inventada que escriu, no toca doblers i torna el `Context`.
+    struct Inventada<const PER_A_AGENTS: bool>;
+
+    impl<const PER_A_AGENTS: bool> Operacio for Inventada<PER_A_AGENTS> {
+        type Entrada = Res;
+        type Sortida = Value;
+
+        const NOM: &'static str = if PER_A_AGENTS {
+            "prova.oberta"
+        } else {
+            "prova.tancada"
+        };
+        const TITOL: &'static str = "Prova";
+        const DESCRIPCIO: &'static str = "Una prova.";
+        const PERMIS: Permis = Permis::Tothom;
+        const ESCRIU: bool = true;
+        const PER_A_AGENTS: bool = PER_A_AGENTS;
+
+        fn executa(c: &Context, _: &mut dyn Transaccio, _: Res) -> Result<Value, Error> {
+            Ok(json!([c.qui.nom(), c.porta.nom(), c.ara]))
+        }
+
+        fn informe(_: &Value) -> Informe {
+            Informe::nou("Prova")
+        }
+    }
+
+    fn cataleg() -> (Cataleg, Arc<MagatzemEnMemoria>) {
+        let magatzem = Arc::new(MagatzemEnMemoria::default());
+        let cataleg = Cataleg {
+            definicions: vec![
+                Definicio::de::<Inventada<true>>(),
+                Definicio::de::<Inventada<false>>(),
+            ],
+            magatzem: magatzem.clone(),
+            rellotge: Arc::new(RellotgeFix(1_000)),
+        };
+        (cataleg, magatzem)
+    }
+
+    #[test]
+    fn una_operacio_sap_qui_la_demana_per_on_i_quan() {
+        let (c, _) = cataleg();
+        let aina = persona("Aina", Rol::Administrador);
+        let resposta = c
+            .executa(&aina, Porta::Web, "prova.tancada", json!({}), Mode::Desa)
+            .unwrap();
+        assert_eq!(resposta.dades, json!(["Aina", "web", 1_000]));
+    }
+
+    #[test]
+    fn un_agent_no_veu_ni_pot_demanar_el_que_no_es_per_a_agents() {
+        let (c, magatzem) = cataleg();
+        let noms: Vec<_> = c.definicions_per_a(&Qui::Agent).map(|d| d.nom).collect();
+        assert_eq!(noms, ["prova.oberta"]);
+        for mode in [Mode::Simula, Mode::Desa] {
+            assert!(matches!(
+                c.executa(&Qui::Agent, Porta::Mcp, "prova.tancada", json!({}), mode),
+                Err(Error::SensePermis(_))
+            ));
+        }
+        assert!(magatzem.registre().is_empty());
+    }
+
+    #[test]
+    fn un_agent_no_desa_res_encara_que_no_siguin_doblers() {
+        let (c, magatzem) = cataleg();
+        let demana = |mode| c.executa(&Qui::Agent, Porta::Mcp, "prova.oberta", json!({}), mode);
+        assert!(demana(Mode::Simula).is_ok());
+        assert!(matches!(demana(Mode::Desa), Err(Error::SensePermis(_))));
+        assert!(magatzem.registre().is_empty());
     }
 }

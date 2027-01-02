@@ -1,5 +1,5 @@
-//! La porta per als agents d'IA. Cada operació del catàleg hi surt com una
-//! eina. Per ara, les que canvien dades només se simulen.
+//! La porta per als agents d'IA. Cada operació que és per a agents hi
+//! surt com una eina. Les que canvien dades només se simulen.
 
 use std::sync::Arc;
 
@@ -50,7 +50,11 @@ impl ServerHandler for Servidor {
         _: Option<PaginatedRequestParams>,
         _: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
-        let eines = self.cataleg.definicions().iter().map(eina).collect();
+        let eines = self
+            .cataleg
+            .definicions_per_a(&Qui::Agent)
+            .map(eina)
+            .collect();
         Ok(ListToolsResult::with_all_items(eines))
     }
 
@@ -61,8 +65,7 @@ impl ServerHandler for Servidor {
     ) -> Result<CallToolResponse, ErrorData> {
         let definicio = self
             .cataleg
-            .definicions()
-            .iter()
+            .definicions_per_a(&Qui::Agent)
             .find(|d| nom_eina(d) == peticio.name)
             .ok_or_else(|| {
                 ErrorData::invalid_params(format!("l'eina «{}» no existeix", peticio.name), None)

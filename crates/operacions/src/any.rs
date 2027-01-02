@@ -5,7 +5,7 @@ use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::{Deserialize, Serialize};
 
 use crate::cataleg::Operacio;
-use crate::{Error, Informe, Permis, Rol, Transaccio};
+use crate::{Context, Error, Informe, Permis, Rol, Transaccio};
 
 /// Com es descriu un import a l'esquema. El domini no sap res d'esquemes.
 struct EsquemaImport;
@@ -53,9 +53,9 @@ impl Operacio for Obre {
     const DESCRIPCIO: &'static str = "Obre un exercici nou amb els seus límits.";
     const PERMIS: Permis = Permis::Nomes(&[Rol::Administrador]);
     const ESCRIU: bool = true;
-    const CANVI_DE_DOBLERS: bool = true;
+    const PER_A_AGENTS: bool = true;
 
-    fn executa(t: &mut dyn Transaccio, e: EntradaObre) -> Result<Any, Error> {
+    fn executa(_: &Context, t: &mut dyn Transaccio, e: EntradaObre) -> Result<Any, Error> {
         let limits = Limits {
             corrent: e.corrent,
             inversio: e.inversio,
@@ -95,9 +95,9 @@ impl Operacio for Mostra {
     const DESCRIPCIO: &'static str = "Mostra un exercici i els seus límits.";
     const PERMIS: Permis = Permis::Tothom;
     const ESCRIU: bool = false;
-    const CANVI_DE_DOBLERS: bool = false;
+    const PER_A_AGENTS: bool = true;
 
-    fn executa(t: &mut dyn Transaccio, e: EntradaMostra) -> Result<Any, Error> {
+    fn executa(_: &Context, t: &mut dyn Transaccio, e: EntradaMostra) -> Result<Any, Error> {
         t.carrega_any(e.any)?
             .ok_or_else(|| Error::NoTrobat(format!("l'any {} no està obert", e.any)))
     }
@@ -133,9 +133,9 @@ impl Operacio for Llista {
     const DESCRIPCIO: &'static str = "Diu quins exercicis hi ha oberts, del més nou al més vell.";
     const PERMIS: Permis = Permis::Tothom;
     const ESCRIU: bool = false;
-    const CANVI_DE_DOBLERS: bool = false;
+    const PER_A_AGENTS: bool = true;
 
-    fn executa(t: &mut dyn Transaccio, _: EntradaLlista) -> Result<AnysOberts, Error> {
+    fn executa(_: &Context, t: &mut dyn Transaccio, _: EntradaLlista) -> Result<AnysOberts, Error> {
         Ok(AnysOberts { anys: t.anys()? })
     }
 

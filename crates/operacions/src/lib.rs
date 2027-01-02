@@ -16,4 +16,4 @@ pub use cataleg::{Cataleg, Definicio, Mode, Resposta};
 pub use error::Error;
 pub use informe::{Detall, Fila, Informe};
 pub use ports::{Anotacio, Magatzem, Rellotge, Transaccio};
-pub use qui::{Permis, Porta, Qui, Rol};
+pub use qui::{Context, Permis, Porta, Qui, Rol};
