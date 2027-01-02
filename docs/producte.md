@@ -18,11 +18,12 @@ La v2 és bona quan, amb les dades del 2025 i del 2026, dona els mateixos númer
 
 | Rol | De què s'encarrega |
 |---|---|
-| Soci productor | Les seves previsions, ingressos, factures i fotos. Els altres tipus de soci no hi entren |
+| Soci productor | Les seves previsions, ingressos, factures i fotos |
 | Comú i secció | Les previsions comunes i les de la seva secció |
 | Tresorer | La part dels doblers: verificar ingressos i factures, pagaments, reclamacions i devolucions |
 | Administrador | Obrir i tancar l'any, els interruptors i la configuració. També pot fer de Tresorer |
 
+- **Hi entren els socis productors i els altres socis que tenguin algun rol.** Un Tresorer o un administrador no ha de ser productor per força. La resta de socis no hi entra.
 - Un rol el pot tenir més d'una persona, i una persona pot tenir més d'un rol.
 - Els socis ho poden fer tot per la **web** o per **WhatsApp**. Qui no vulgui WhatsApp ho ha de poder fer tot per la web.
 

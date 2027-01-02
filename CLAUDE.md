@@ -38,6 +38,13 @@ Llegeix només el que necessitis per a la feina:
 - No donis res per acabat sense ensenyar l'ordre que ho comprova i el seu resultat.
 - `make prova` ho comprova tot, i ha de passar abans de pujar res. `make instala` posa el programa en aquest ordinador.
 - Per provar la web es fa servir Brave, amb l'extensió de Claude.
+- **L'elefant i el peix (EGM), sempre que convengui.** Val per a tot el que s'hagi de pensar: una operació nova, una regla de negoci, un canvi d'arquitectura o qualsevol feina amb més d'un camí bo.
+  1. L'elefant (l'agent de la conversa) pregunta a en Pere, d'una en una, fins que el problema és clar.
+  2. Quan en Pere diu que està a punt, el critiquen uns peixos: agents nous que no saben res de la conversa.
+  3. L'elefant escriu el disseny, i el tornen a llegir uns altres peixos.
+  4. En Pere l'aprova, i llavors es programa.
+
+  No cal per a feines petites i clares: un text, un error amb una sola solució o una fusió.
 - Els dissenys segueixen EGM. Els fitxers es diuen `AAMMDD Tema.md`.
 - EGM artifact directory: docs/esborranys
 - Un disseny aprovat es mou a `docs/dissenys/`.
