@@ -48,6 +48,7 @@ pub enum Porta {
     Cli,
     Web,
     Mcp,
+    WhatsApp,
 }
 
 impl Porta {
@@ -56,6 +57,7 @@ impl Porta {
             Self::Cli => "cli",
             Self::Web => "web",
             Self::Mcp => "mcp",
+            Self::WhatsApp => "whatsapp",
         }
     }
 }

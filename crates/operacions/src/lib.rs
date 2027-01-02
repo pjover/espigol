@@ -5,6 +5,7 @@ mod acces;
 mod any;
 mod camps;
 mod cataleg;
+mod dades;
 mod error;
 mod informe;
 mod ports;
@@ -13,11 +14,14 @@ pub mod proves;
 mod qui;
 mod soci;
 
-pub use acces::Acces;
+pub use acces::{Acces, Enllac, Identitat};
 pub use camps::{Camp, TipusCamp};
 pub use cataleg::{Cataleg, Definicio, Mode, Resposta};
 pub use error::Error;
 pub use espigol_domini::{Rol, TipusSoci};
 pub use informe::{Detall, Fila, Informe};
-pub use ports::{Anotacio, Magatzem, Rellotge, Transaccio};
+pub use ports::{
+    Anotacio, Atzar, Codi, Magatzem, MagatzemAcces, Missatger, Passi, Registre, Rellotge,
+    Transaccio, TransaccioAcces,
+};
 pub use qui::{Context, Permis, Porta, Qui};

@@ -4,7 +4,9 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 use clap::{Arg, ArgAction, Command, value_parser};
-use espigol_operacions::{Camp, Cataleg, Definicio, Error, Mode, Porta, Qui, Resposta};
+use espigol_operacions::{
+    Acces, Camp, Cataleg, Definicio, Enllac, Error, Mode, Porta, Qui, Resposta,
+};
 use serde_json::Value;
 
 /// El commit d'on surt el programa. El posa `make instala`; si es compila a mà,
@@ -20,6 +22,8 @@ pub struct Ordre {
     /// El que s'ha escrit per dir qui és. Per saber de qui es tracta s'han de
     /// mirar les dades.
     pub persona: Option<String>,
+    /// On és la web, per escriure enllaços sencers.
+    pub adreca: String,
     pub accio: Accio,
 }
 
@@ -31,6 +35,11 @@ pub enum Accio {
     },
     Web {
         port: u16,
+    },
+    /// La porta d'emergència. No és al catàleg perquè cap agent no la pugui
+    /// demanar.
+    Enllac {
+        soci: u32,
     },
     Mcp,
 }
@@ -50,6 +59,12 @@ pub fn llegeix(arguments: impl IntoIterator<Item = OsString>) -> Result<Ordre, E
         Some(("web", sub)) => Accio::Web {
             port: *sub.get_one("port").expect("té valor per defecte"),
         },
+        Some(("acces", sub)) => {
+            let (_, valors) = sub.subcommand().expect("clap obliga a posar-la");
+            Accio::Enllac {
+                soci: *valors.get_one("soci").expect("és obligatori"),
+            }
+        }
         Some((grup, sub)) => {
             let (accio, valors) = sub.subcommand().expect("clap obliga a posar-la");
             let definicio = definicions
@@ -73,6 +88,10 @@ pub fn llegeix(arguments: impl IntoIterator<Item = OsString>) -> Result<Ordre, E
     Ok(Ordre {
         dades,
         persona: m.get_one::<String>("persona").cloned(),
+        adreca: m
+            .get_one::<String>("adreca")
+            .expect("té valor per defecte")
+            .clone(),
         accio,
     })
 }
@@ -93,6 +112,14 @@ pub fn executa(
         text += "\nSimulació: no s'ha desat res. Per desar-ho, repeteix l'ordre amb --confirma.\n";
     }
     Ok(text)
+}
+
+/// Fa un enllaç d'emergència i torna el text que s'ha d'escriure.
+pub fn enllac(acces: &Acces, qui: &Qui, soci: u32) -> Result<String, Error> {
+    let Enllac { adreca, alies } = acces.enllac_emergencia(qui, soci)?;
+    Ok(format!(
+        "Enllaç per a {alies} (soci {soci}). Serveix una sola vegada, i ha d'entrar abans de 15 minuts:\n{adreca}\n"
+    ))
 }
 
 fn ordre(definicions: &[Definicio]) -> Command {
@@ -117,6 +144,35 @@ fn ordre(definicions: &[Definicio]) -> Command {
                 .env("ESPIGOL_PERSONA")
                 .value_name("SOCI")
                 .help("Qui ets: el teu número de soci o el teu àlies. Queda apuntat al registre"),
+        )
+        .arg(
+            Arg::new("adreca")
+                .long("adreca")
+                .global(true)
+                .env("ESPIGOL_ADRECA")
+                .value_name("ADREÇA")
+                .default_value("http://127.0.0.1:8127")
+                .help("On és la web. Serveix per escriure els enllaços per entrar"),
+        )
+        .subcommand(
+            Command::new("acces")
+                .about("Deixar entrar algú quan el WhatsApp no va")
+                .subcommand_required(true)
+                .arg_required_else_help(true)
+                .subcommand(
+                    Command::new("enllac")
+                        .about(
+                            "Fa un enllaç perquè un soci entri a la web. Queda apuntat al registre",
+                        )
+                        .arg(
+                            Arg::new("soci")
+                                .long("soci")
+                                .value_name("NÚMERO")
+                                .value_parser(value_parser!(u32))
+                                .required(true)
+                                .help("Per a quin soci és"),
+                        ),
+                ),
         )
         .subcommand(
             Command::new("web")

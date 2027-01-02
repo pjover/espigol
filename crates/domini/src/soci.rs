@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::str::FromStr;
 
-use crate::{Correu, Data, Import, MalEscrita, Nif, Telefon};
+use crate::{Correu, Data, IdentificadorWhatsApp, Import, MalEscrita, Nif, Telefon};
 
 /// Què pot fer algú. Una persona en pot tenir més d'un, o cap.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -148,6 +148,18 @@ pub struct Soci {
     /// Si hi és, el soci està de baixa, encara que la data sigui futura.
     pub baixa: Option<Data>,
     pub rols: BTreeSet<Rol>,
+    /// El WhatsApp que s'ha comprovat que és seu.
+    pub whatsapp: Option<IdentificadorWhatsApp>,
+    /// Quan va confirmar les seves dades, en segons des de l'1 de gener de
+    /// 1970.
+    pub confirmat: Option<i64>,
+}
+
+impl Soci {
+    /// Si pot entrar al programa.
+    pub fn pot_entrar(&self) -> bool {
+        self.baixa.is_none() && (self.tipus == TipusSoci::Productor || !self.rols.is_empty())
+    }
 }
 
 #[cfg(test)]

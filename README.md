@@ -28,25 +28,36 @@ Aquesta és la versió 2. Es fa de nou, en Rust. Mentre no doni els mateixos nú
 
 ## Provar-ho
 
-Cal tenir [Rust](https://rustup.rs). N'hi ha prou amb dues ordres:
+Cal tenir [Rust](https://rustup.rs). Les ordres de cada dia:
 
 ```bash
 make prova     # ho compila i ho comprova tot
 make instala   # posa el programa a ~/.cargo/bin/espigol
+make xat       # obre un WhatsApp de mentida, per provar com s'hi entra
 ```
 
 Fer la primera fitxa, obrir un any inventat i veure-ho a la web:
 
 ```bash
 export ESPIGOL_DADES=prova.db ESPIGOL_PERSONA=1
-espigol soci crea --nom Aina --llinatges Inventada --alies aina --tipus productor --alta 2020-01-31 --confirma
+espigol soci crea --nom Aina --llinatges Inventada --alies Aina --tipus productor --alta 2020-01-31 --confirma
 espigol any obre --any 2027 --corrent 1000 --inversio 2000 --confirma
+espigol acces enllac --soci 1
 espigol web
 ```
 
 El primer soci que s'apunta surt d'administrador, i és l'únic que es pot fer sense dir qui ets. Després, `ESPIGOL_PERSONA` (o `--persona`) diu quin soci ets, amb el número o amb l'àlies.
 
-Sense `--confirma`, l'ordre només diu com quedaria. La web encara no demana qui ets, i per això només s'obre des del mateix ordinador.
+Sense `--confirma`, l'ordre només diu com quedaria.
+
+### Entrar a la web
+
+A la web s'hi entra amb un enllaç que només serveix una vegada i val 15 minuts. Els socis el demanaran pel WhatsApp, escrivint «entrar». El programa encara no hi està connectat, i mentrestant hi ha dues maneres de tenir-ne un:
+
+- `espigol acces enllac --soci 1` en fa un per al soci 1. És la porta d'emergència, i queda apuntada al registre.
+- `make xat` obre un WhatsApp de mentida amb dos socis inventats: contesta com el de veres i ensenya els correus en lloc d'enviar-los.
+
+El primer cop, la web demana que es repassin les dades. De moment només s'obre des del mateix ordinador. Si no és a `http://127.0.0.1:8127`, s'ha de dir on és amb `--adreca`.
 
 `espigol --version` diu de quin commit surt el programa instal·lat.
 

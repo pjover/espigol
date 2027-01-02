@@ -1,7 +1,7 @@
 use std::fmt;
 use std::str::FromStr;
 
-use time::{Date, Month};
+use time::{Date, Month, OffsetDateTime};
 
 use crate::MalEscrita;
 
@@ -10,6 +10,13 @@ use crate::MalEscrita;
 pub struct Data(Date);
 
 impl Data {
+    /// El dia, en hora universal, d'un moment comptat en segons des de l'1 de
+    /// gener de 1970.
+    pub fn de_segons(segons: i64) -> Self {
+        let moment = OffsetDateTime::from_unix_timestamp(segons);
+        Self(moment.unwrap_or(OffsetDateTime::UNIX_EPOCH).date())
+    }
+
     pub fn iso(self) -> String {
         let (any, mes, dia) = self.0.to_calendar_date();
         format!("{any:04}-{:02}-{dia:02}", u8::from(mes))

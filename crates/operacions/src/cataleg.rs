@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use crate::{
     Anotacio, Camp, Context, Error, Informe, Magatzem, Permis, Porta, Qui, Rellotge, Transaccio,
-    any, soci,
+    any, dades, soci,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -191,6 +191,8 @@ impl Cataleg {
             Definicio::de::<any::Obre>(),
             Definicio::de::<any::Mostra>(),
             Definicio::de::<any::Llista>(),
+            Definicio::de::<dades::Mostra>(),
+            Definicio::de::<dades::Canvia>(),
             Definicio::de::<soci::Crea>(),
             Definicio::de::<soci::Llista>(),
             Definicio::de::<soci::Mostra>(),
