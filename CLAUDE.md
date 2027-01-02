@@ -28,7 +28,7 @@ Llegeix només el que necessitis per a la feina:
 
 - Mai nombres amb coma flotant per als doblers.
 - El domini no depèn de bases de dades, fitxers ni pantalles.
-- Cap porta (CLI, MCP, web o WhatsApp) no es bota el catàleg d'operacions.
+- Cap porta (CLI, MCP, web o WhatsApp) no es bota el catàleg d'operacions. L'única excepció és comprovar qui és algú, que es fa abans (`docs/arquitectura.md`).
 - Una operació no està acabada sense la seva pàgina web, i sense WhatsApp si la fan els socis.
 - Mai facis passar una prova canviant el que comprova, si en Pere no ho ha demanat. Si una regla no es compleix, digues quina i per què.
 

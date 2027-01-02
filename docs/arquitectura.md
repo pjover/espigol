@@ -1,6 +1,6 @@
 # Arquitectura: com està fet Espígol
 
-Com s'organitza la versió 2 per dins, tal com està decidit avui. Què ha de fer el programa és a [producte.md](producte.md). Per què es va triar cada cosa, i què es va descartar, és al [disseny del 28 de desembre](dissenys/261228%20Arquitectura%20de%20la%20versió%202.md).
+Com s'organitza la versió 2 per dins, tal com està decidit avui. Què ha de fer el programa és a [producte.md](producte.md). Per què es va triar cada cosa, i què es va descartar, és al [disseny del 28 de desembre](dissenys/261228%20Arquitectura%20de%20la%20versió%202.md) i al de [socis i entrada](dissenys/270102%20Socis%20i%20entrada.md).
 
 Ja hi ha l'esquelet: els cinc crates, el catàleg amb tres operacions (obrir un any, mostrar-lo i llistar-los), SQLite, la CLI, la web i el MCP. La resta del document diu cap on anam.
 
@@ -47,19 +47,23 @@ Les fletxes seguides volen dir «crida». Les de punts, «s'endolla a».
 | `espigol-adaptadors` | Base de dades, adjunts, PDF, correu i WhatsApp | De les operacions i el domini |
 | `espigol` | L'executable. Només ajunta les peces | De tots |
 
-- **Tot passa pel catàleg.** Cap porta no té regles pròpies ni drets especials.
+- **Tot passa pel catàleg.** Cap porta no té regles pròpies ni drets especials. L'única excepció és [saber qui és algú](#qui-és-cadascú).
 - **No hi ha API HTTP ni pantalla de terminal.**
 - **Els adaptadors es passen a mà** quan s'engega el programa, sense cap llibreria.
-- **Un port només es fa** per al que surt del programa o canvia tot sol: disc, hora, missatges i PDF.
+- **Un port només es fa** per al que surt del programa o canvia tot sol: disc, hora, atzar, missatges i PDF.
 
 ## Qui és cadascú
 
 | Porta | Com s'identifica | Què pot fer |
 |---|---|---|
-| Web | Un enllaç d'un sol ús, per correu o WhatsApp. La sessió dura 7 dies | El que digui el seu rol |
-| WhatsApp | El telèfon de la fitxa. Cada telèfon és d'un sol soci | El que digui el seu rol |
+| Web | Un enllaç d'un sol ús, que arriba pel WhatsApp. La sessió dura 7 dies | El que digui el seu rol |
+| WhatsApp | El telèfon de la fitxa, que és d'un sol soci. Un cop comprovat amb un codi per correu, l'identificador que envia Meta | El que digui el seu rol |
 | CLI | Qui té accés a la màquina. S'ha de dir quina persona és, i queda al registre | Administrador, però no pot verificar el que ha pujat la mateixa persona |
-| MCP | Un usuari propi, que al registre surt com a «agent» | Consultar i preparar canvis. Els canvis de doblers només els simula. No veu cap NIF, telèfon ni adreça |
+| MCP | Un usuari propi, que al registre surt com a «agent» | Consultar i simular canvis, només amb les operacions que ho diuen. No desa mai res, i dels socis només veu l'àlies |
+
+**Comprovar qui és algú es fa abans del catàleg,** en una peça a part, `Acces`. Només pot dir qui és algú, i donar o tancar una sessió. Si fos al catàleg, un agent podria demanar un enllaç i entrar com si fos un soci. El MCP no la rep.
+
+**Porta d'emergència:** `espigol acces enllac` fa un enllaç per a un soci quan el WhatsApp no va. Només és a la terminal, i queda al registre.
 
 **La CLI i el MCP s'executen sempre allà on hi ha les dades.** El fitxer de dades no es posa mai en una carpeta compartida o sincronitzada.
 
@@ -75,7 +79,7 @@ Les fletxes seguides volen dir «crida». Les de punts, «s'endolla a».
 - Els passos 3 a 6 van dins **una sola transacció**.
 - **Simular** és no fer el pas 6. **Confirmar** són dues crides: una simula, i l'altra ho torna a comprovar tot i desa.
 - **Els PDF i les fotos es desen abans** del pas 6, i els missatges s'envien després.
-- **Dos canvis alhora** fan cua. Si algú ha canviat la previsió mentre l'editaves, s'avisa i no s'esborra res.
+- **Dos canvis alhora** fan cua. Si algú ha canviat la previsió mentre l'editaves, s'avisa i no s'esborra res. Amb la fitxa d'un soci, igual.
 
 ## Les dades
 
@@ -86,13 +90,14 @@ Les fletxes seguides volen dir «crida». Les de punts, «s'endolla a».
 | PDF i fotos | Una carpeta |
 
 - **Un soci no s'esborra mai,** es dona de baixa. L'any guarda qui era productor al principi.
+- **Les dades personals surten tapades** si no es demana expressament el contrari: NIF, mòbil, correu i identificador de WhatsApp. No van mai al registre, als errors, a les adreces web ni al xat.
 - **Editar un any a mà:** `espigol any exporta` i `espigol any importa`, en JSON i només per a l'administrador. En importar, es comprova que l'any sigui coherent, s'atura si algú l'ha canviat mentrestant, i ensenya què canviarà abans de desar.
 - **Còpia de seguretat cada dia,** de les dades i dels adjunts, xifrada i fora de la màquina. S'ha de provar que es pot recuperar.
 
 ## Web i WhatsApp
 
 - **Tota operació té interfície web.** Una prova automàtica falla si en falta cap. Les pàgines d'administrador que es fan servir poc surten amb un formulari automàtic, fet a partir del catàleg.
-- **Tota operació de soci té WhatsApp,** sencera al xat o amb un enllaç a la seva pàgina. Si falta el permís de Meta, no atura la sortida per la web.
+- **Tota operació de soci té WhatsApp,** sencera al xat o amb un enllaç a la seva pàgina. Com que s'hi entra pel WhatsApp, sense el permís de Meta els socis no poden entrar a la web: només hi ha la porta d'emergència.
 - **Un canvi de doblers no es confirma al xat,** sinó amb un enllaç a la pàgina ja emplenada. Què ho és, es diu a [producte.md](producte.md#paraules).
 - **WhatsApp fa servir l'API oficial,** amb un número només per al programa. Es comprova que cada avís vengui de Meta i que no sigui repetit.
 
@@ -131,6 +136,9 @@ Cada informe es calcula un sol cop, com a **dades**: títols, files i totals. D'
 | Doblers | `rust_decimal`. Mai coma flotant: no pot desar 0,10 exacte, i els cèntims ballarien |
 | PDF | `typst` |
 | Descriure les dades del catàleg | `schemars` |
+| Empremtes dels codis i dels enllaços | `sha2` |
+| Atzar | `getrandom` |
+| Dates | `time` |
 | Proves de regles | `proptest` |
 
 ## Com es comprova

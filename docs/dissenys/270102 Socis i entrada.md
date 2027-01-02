@@ -2,7 +2,7 @@
 
 Com sap Espígol qui és cadascú, com s'hi entra pel WhatsApp i com es guarden les dades personals. És el disseny del tiquet [#25](https://github.com/pjover/espigol/issues/25).
 
-**Estat:** esborrany, revisat per lectors nous. En Pere n'ha decidit les regles. En escriure'l s'hi han afegit coses que encara ha d'aprovar: són a [«Afegit en escriure-ho»](#afegit-en-escriure-ho).
+**Estat:** aprovat per en Pere el 2 de gener de 2027 i revisat per lectors que no coneixien el projecte.
 
 ## El problema
 
@@ -231,7 +231,7 @@ De si mateix, cada soci ho veu tot menys l'identificador, que no surt enlloc.
 
 ## Afegit en escriure-ho
 
-En Pere encara ho ha d'aprovar:
+No havia sortit a les converses, i en Pere ho va aprovar en llegir el disseny:
 
 1. Els temps i els límits de la taula «Límits».
 2. Repetir el primer cop si un telèfon conegut arriba amb un identificador nou.
@@ -418,7 +418,7 @@ Fa falta un rellotge de prova que es pugui avançar, i un `Missatger` i un `Atza
 
 ## Proves que s'han de canviar
 
-En Pere ha aprovat canviar les tres primeres. **Les altres encara les ha d'aprovar.**
+En Pere ha aprovat canviar-les totes.
 
 | Prova | Què canvia |
 |---|---|
@@ -442,10 +442,10 @@ En Pere ha aprovat canviar les tres primeres. **Les altres encara les ha d'aprov
 
 | Ordre | Tiquet | Què hi entra |
 |---|---|---|
-| 1 | Nou: qui demana cada cosa | `Context` i permisos dels agents. `Qui::Persona` encara no canvia |
-| 2 | Nou: fitxes i rols | `Qui` nou, dades tapades, registre sense valors, versió 2 de les taules, operacions de soci i les seves pàgines, `persona_de_terminal` i el primer administrador |
+| 1 | #39: qui demana cada cosa | `Context` i permisos dels agents. `Qui::Persona` encara no canvia |
+| 2 | #40: fitxes i rols | `Qui` nou, dades tapades, registre sense valors, versió 2 de les taules, operacions de soci i les seves pàgines, `persona_de_terminal` i el primer administrador |
 | 3 | #25: entrar | La resta d'`Acces`, versió 3 de les taules, sessions, desfer l'enllaç, l'avís del NIF, operacions i pàgina de `dades`, porta d'emergència i `make xat` |
 | 4 | #27: desplegar | Abans, les còpies de seguretat (#26). |
-| 5 | #28: WhatsApp i correu de veres | El servidor SMTP, que ja tenim. L'adreça i la contrasenya es llegeixen de fora del repositori. Abans, comprovar com es torna a mostrar un número amagat |
+| 5 | #28: WhatsApp i correu de veres | La configuració no va en aquest repositori. Abans, comprovar com es torna a mostrar un número amagat |
 
 Els tres primers no depenen de Meta. Amb el tercer acabat, es pot provar tot el camí en aquest ordinador.
