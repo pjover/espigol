@@ -40,12 +40,12 @@ El soci pot corregir les seves dades. El repartiment de qui canvia què és una 
 
 | Dada | Qui la pot canviar |
 |---|---|
-| Nom, llinatges, NIF, adreça i correu | El soci i l'administrador |
+| Nom, llinatges, NIF i correu | El soci i l'administrador |
 | Mòbil | Només l'administrador: és la clau per entrar |
 | Tipus de soci, rols i seccions | Només l'administrador: diuen què pot fer |
 | Data d'alta, aportació i baixa | Només l'administrador |
 
-Les finques no hi entren encara: fan falta per als documents del Consorci, més endavant.
+L'adreça no fa falta. La fitxa ha de poder créixer: més endavant s'hi afegiran les finques, els contractes de lloguer amb la cooperativa i altres dades que es necessitin, sense refer el que ja hi hagi.
 
 ## Ordre de la feina
 
@@ -58,4 +58,5 @@ Les finques no hi entren encara: fan falta per als documents del Consorci, més 
 
 ## Encara per aclarir
 
+- Si es demanen les tres xifres del NIF. **Proposta:** només el primer cop i quan l'administrador canvia el telèfon, amb cinc intents. Després, l'administrador ha de tornar a obrir l'entrada. Serveix per a un telèfon mal apuntat o canviat amb el d'un altre soci; no atura algú que tengui el mòbil i conegui el NIF.
 - Què pensen els peixos de tot això.
