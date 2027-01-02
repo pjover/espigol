@@ -137,6 +137,11 @@ impl Acces {
         }
     }
 
+    /// On és la web, sense la barra final.
+    pub fn adreca(&self) -> &str {
+        &self.adreca
+    }
+
     /// Si la web va per HTTPS.
     pub fn es_https(&self) -> bool {
         self.adreca.starts_with("https://")

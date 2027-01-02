@@ -26,6 +26,7 @@ fn copia(quan: i64, clau: &str, codi: &str) -> Copia {
         clau: clau.into(),
         codi_empremta: empremta_de(codi),
         assajada: None,
+        sortida: Some(quan),
     }
 }
 
@@ -68,6 +69,29 @@ fn avisa_del_que_s_ha_de_saber() {
     plena.socis = 2;
     e.magatzem.posa_copia(plena);
     assert_eq!(avisos(&e)[0], "Falten dades. No s'esborra cap còpia vella.");
+}
+
+#[test]
+fn avisa_si_cap_copia_surt_de_la_maquina() {
+    let surt = |avisos: Vec<String>| avisos.iter().any(|a| a.contains("surt de la màquina"));
+    let e = amb_aina();
+    let a_dins = |quan| Copia {
+        sortida: None,
+        ..copia(quan, "clau", "AAAAAA")
+    };
+    // Si no n'ha sortit cap, compta la primera.
+    e.magatzem.posa_copia(a_dins(ARA - 72 * HORA));
+    e.magatzem.posa_copia(a_dins(ARA));
+    assert!(!surt(avisos(&e)));
+    e.rellotge.avanca(1);
+    assert!(avisos(&e).contains(&"Fa 3 dies que cap còpia surt de la màquina.".to_owned()));
+
+    // Apuntar l'assaig no ha de fer oblidar que ha sortit.
+    e.magatzem.posa_copia(copia(ARA, "clau", "BBBBBB"));
+    demana(&e, &admin(), "copia.provada", json!({"codi": "BBBBBB"})).unwrap();
+    assert!(!surt(avisos(&e)));
+    e.rellotge.avanca(72 * HORA);
+    assert!(surt(avisos(&e)));
 }
 
 #[test]

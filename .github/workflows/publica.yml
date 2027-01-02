@@ -1,0 +1,104 @@
+# Fusionar una pull request publica una versió, si canvia res més que documents.
+# El perquè de cada cosa és a docs/arquitectura.md.
+name: Publica
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# D'una en una. Si se n'acumulen, surten juntes: sempre es compara amb la
+# darrera versió publicada.
+concurrency:
+  group: publica
+  cancel-in-progress: false
+
+jobs:
+  prova:
+    name: Tria el número i prova
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      numero: ${{ steps.tria.outputs.numero }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: tria
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft | not) | .tag_name' > "$RUNNER_TEMP/versions"
+          bash eines/publica/tria.sh < "$RUNNER_TEMP/versions" | tee -a "$GITHUB_OUTPUT"
+      - if: steps.tria.outputs.numero != ''
+        run: make prova
+
+  compila:
+    name: Fa el programa
+    needs: prova
+    if: needs.prova.outputs.numero != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      OBJECTIU: x86_64-unknown-linux-musl
+      ESPIGOL_VERSIO: ${{ needs.prova.outputs.numero }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends musl-tools
+          rustup target add "$OBJECTIU"
+      - run: cargo build --release --locked --package espigol --target "$OBJECTIU"
+      - name: Comprova que s'engega i que diu el seu número
+        run: |
+          mv "target/$OBJECTIU/release/espigol" espigol-linux-x86_64
+          test "$(./espigol-linux-x86_64 --version)" = "espigol $ESPIGOL_VERSIO"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: programa
+          path: espigol-linux-x86_64
+          if-no-files-found: error
+          retention-days: 1
+
+  # L'única feina que pot publicar. No executa res del projecte.
+  publica:
+    name: Publica
+    needs: [prova, compila]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMERO: ${{ needs.prova.outputs.numero }}
+      FITXER: espigol-linux-x86_64
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: programa
+      # Una versió publicada no es pot canviar: el fitxer hi ha de ser abans.
+      - run: |
+          if esborrany=$(gh release view "$NUMERO" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$esborrany" != true ]; then
+              echo "::error::La versió $NUMERO ja és publicada. Torna a executar el flux sencer."
+              exit 1
+            fi
+            gh release delete "$NUMERO" --yes
+          fi
+          gh release create "$NUMERO" "$FITXER" --draft --target "$GITHUB_SHA" --title "$NUMERO" --notes "Surt del codi $GITHUB_SHA."
+          aqui="sha256:$(sha256sum "$FITXER" | cut -d ' ' -f 1)"
+          alla=$(gh release view "$NUMERO" --json assets --jq '.assets[0].digest')
+          if [ "$aqui" != "$alla" ]; then
+            echo "::error::El fitxer no ha arribat bé: $alla"
+            exit 1
+          fi
+          gh release edit "$NUMERO" --draft=false --latest

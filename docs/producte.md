@@ -63,7 +63,8 @@ La v2 és bona quan, amb les dades del 2025 i del 2026, dona els mateixos númer
 - Se'n fa una cada dia, tancada amb una clau. **La màquina la pot tancar, però no la pot obrir.** La clau que obre la té en Pere, i n'hi ha una d'impresa dins un sobre tancat a la cooperativa, amb instruccions.
 - Es conserven les 7 darreres diàries, 4 setmanals i 12 mensuals.
 - **Recuperar no ha de molestar els socis.** Si només s'ha espanyat una part, es tria què es desfà. Si s'ha perdut tot, es tanquen les sessions i es conserven els WhatsApp comprovats.
-- L'administrador veu un avís si fa més de 36 hores que no se'n fa cap, si hi falten dades, o si toca assajar-ne una.
+- **Cada dia en surt una de la màquina.** Qui se l'enduu li ho diu, i així se sap quina és la darrera que és fora.
+- L'administrador veu un avís si fa més de 36 hores que no se'n fa cap, si fa més de 72 hores que no en surt cap, si hi falten dades, o si toca assajar-ne una.
 - **Cada 6 mesos s'assaja** que una còpia de fora de la màquina s'obre. No hi poden entrar dades de veres fins que s'hagi fet el primer assaig.
 
 ## Paraules

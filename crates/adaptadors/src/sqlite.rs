@@ -12,7 +12,7 @@ use rusqlite::types::Value;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
 
 /// La versió de les taules. Puja cada cop que canvien.
-pub(crate) const VERSIO_TAULES: i64 = 5;
+pub(crate) const VERSIO_TAULES: i64 = 6;
 /// La versió del document JSON d'un any.
 const FORMAT_ANY: i64 = 1;
 
@@ -109,6 +109,7 @@ CREATE TABLE recuperada (
     copia_de INTEGER NOT NULL
 ) STRICT;
 ",
+    "ALTER TABLE copies ADD COLUMN sortida INTEGER;",
 ];
 
 /// Les dades, en un fitxer SQLite. Obre una connexió per a cada transacció:
@@ -395,7 +396,7 @@ impl Transaccio for EnCurs<'_> {
     fn copies(&mut self) -> Result<Vec<Copia>, Error> {
         self.0
             .prepare(
-                "SELECT quan, socis, anys, clau, codi_empremta, assajada FROM copies ORDER BY quan",
+                "SELECT quan, socis, anys, clau, codi_empremta, assajada, sortida FROM copies ORDER BY quan",
             )
             .and_then(|mut c| {
                 c.query_map([], |f| {
@@ -406,6 +407,7 @@ impl Transaccio for EnCurs<'_> {
                         clau: f.get(3)?,
                         codi_empremta: f.get(4)?,
                         assajada: f.get(5)?,
+                        sortida: f.get(6)?,
                     })
                 })?
                 .collect()
@@ -415,8 +417,8 @@ impl Transaccio for EnCurs<'_> {
 
     fn desa_copia(&mut self, c: &Copia) -> Result<(), Error> {
         self.fes(
-            "INSERT OR REPLACE INTO copies (quan, socis, anys, clau, codi_empremta, assajada) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![c.quan, c.socis as i64, c.anys as i64, c.clau, c.codi_empremta, c.assajada],
+            "INSERT OR REPLACE INTO copies (quan, socis, anys, clau, codi_empremta, assajada, sortida) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![c.quan, c.socis as i64, c.anys as i64, c.clau, c.codi_empremta, c.assajada, c.sortida],
         )
     }
 

@@ -57,9 +57,13 @@ A la web s'hi entra amb un enllaç que només serveix una vegada i val 15 minuts
 - `espigol acces enllac --soci 1` en fa un per al soci 1. És la porta d'emergència, i queda apuntada al registre.
 - `make xat` obre un WhatsApp de mentida amb dos socis inventats: contesta com el de veres i ensenya els correus en lloc d'enviar-los.
 
-El primer cop, la web demana que es repassin les dades. De moment només s'obre des del mateix ordinador. Si no és a `http://127.0.0.1:8127`, s'ha de dir on és amb `--adreca`.
+El primer cop, la web demana que es repassin les dades. La web només escolta al mateix ordinador. Si no és a `http://127.0.0.1:8127`, s'ha de dir on és amb `--adreca`. Una adreça pública ha de ser `https://`, i l'HTTPS l'ha de posar un altre programa, al davant.
 
 `espigol --version` diu de quin commit surt el programa instal·lat.
+
+### Publicar una versió
+
+No s'ha de fer res: fusionar una *pull request* en [publica una](https://github.com/pjover/espigol/releases), amb el número següent. Si només canvien documents, no. Si la publicació falla, s'ha de tornar a executar el flux sencer, no només la part que ha fallat.
 
 ### Fer les claus de les còpies de seguretat
 

@@ -69,31 +69,31 @@ A la carpeta hi trobaràs `dades.db`, que és una base de dades SQLite normal, i
 ### 3. Torna a posar el programa en marxa
 
 1. Entra a la màquina: `[com s'hi entra]`.
-2. Atura la web i la còpia de cada dia: `[ordres]`.
-3. Si encara hi ha el fitxer de dades vell, mou-lo a una altra carpeta **amb els dos que l'acompanyen**, acabats en `-wal` i `-shm`.
-4. Posa `dades.db` al mateix lloc i amb el mateix nom que el vell: `[ruta del fitxer de dades]`. Els adjunts, a `[ruta]`. Duu-los-hi per una connexió segura.
-5. Engega la web: `[ordre]`. A tothom li sortirà que Espígol està tancat. Està bé.
-6. Repassa les dades. `1` és el número de soci d'un administrador:
+2. Duu-hi la carpeta `recuperada` per una connexió segura: `[ordre]`.
+3. Posa les dades al seu lloc: `[ordre]`. Fa una instal·lació nova amb aquestes dades, la prova i s'hi muda. La vella no es toca, i es conserva set dies.
+4. Entra a la web. A tothom li surt que Espígol està tancat. Està bé.
+5. Repassa les dades. `1` és el número de soci d'un administrador. El programa es diu `[nom]` en aquella màquina, i ja sap on són les dades:
 
    ```
-   espigol --dades FITXER --persona 1 copia repassa
+   espigol --persona 1 copia repassa
    ```
 
-7. Corregeix el que hagi canviat després de la còpia. Per exemple, per llevar un mòbil robat:
+6. Corregeix el que hagi canviat després de la còpia. Per exemple, per llevar un mòbil robat:
 
    ```
-   espigol --dades FITXER --persona 1 soci canvia --soci 2 --mobil "" --confirma
+   espigol --persona 1 soci canvia --soci 2 --mobil "" --confirma
    ```
 
-8. Quan tot estigui bé, repeteix l'ordre del pas 6 amb `--confirma`. Això obre la web.
-9. Fes una còpia nova, i torna a engegar la de cada dia: `[ordres]`.
-10. Avisa els socis de quin dia són les dades. Per entrar, han d'escriure «entrar» al WhatsApp, com sempre.
+7. Quan tot estigui bé, repeteix l'ordre del pas 5 amb `--confirma`. Això obre la web.
+8. Fes una còpia nova: `[ordre]`.
+9. Avisa els socis de quin dia són les dades. Per entrar, han d'escriure «entrar» al WhatsApp, com sempre.
+
+**Si la màquina també s'ha perdut,** primer se n'ha de preparar una altra: `[on són les instruccions]`.
 
 ### 4. Esborra el que ja no serveix
 
 - La carpeta `recuperada`, **a tots els ordinadors** on l'hagis posada. Té dades sense tancar.
 - El fitxer `clau.txt`, si l'has fet.
-- El fitxer de dades vell, quan tot funcioni.
 
 Si algú més ha pogut veure la clau, s'ha de canviar, i s'han d'esborrar totes les còpies fetes amb ella.
 

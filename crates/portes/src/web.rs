@@ -1,11 +1,12 @@
 //! La web: pàgines HTML fetes damunt el catàleg.
 //!
 //! Qui és cadascú surt de la seva sessió, que es mira a cada petició. Només
-//! escolta en aquest ordinador.
+//! escolta en aquest ordinador: l'HTTPS el posa un altre programa, al davant.
 
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use askama::Template;
 use axum::extract::{Form, Path, Query, Request, State};
@@ -20,6 +21,9 @@ use espigol_operacions::{
 };
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
+use tokio::sync::Mutex;
+
+use crate::cli::VERSIO as VERSIO_DEL_PROGRAMA;
 
 /// Com és la pàgina d'una operació.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -74,6 +78,10 @@ type Valors = HashMap<String, String>;
 
 /// On va qui ha entrat i encara no ha repassat les seves dades.
 const LES_MEVES_DADES: &str = "/operacio/dades.canvia";
+const SALUT: &str = "/salut";
+/// Qualsevol pot demanar si el programa va bé, i per saber-ho ho ha de llegir
+/// tot: per això la resposta es guarda una estona.
+const DURA_SALUT: Duration = Duration::from_secs(5);
 const SURT: &str = "/surt";
 const GALETA: &str = "espigol_sessio";
 
@@ -93,6 +101,7 @@ struct Estat {
 }
 
 pub async fn serveix(cataleg: Arc<Cataleg>, acces: Arc<Acces>, port: u16) -> std::io::Result<()> {
+    comprova_adreca(acces.adreca()).map_err(std::io::Error::other)?;
     let oient = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?;
     println!("La web és a http://{}", oient.local_addr()?);
     println!("Per aturar-la, pitja Ctrl+C.");
@@ -100,6 +109,7 @@ pub async fn serveix(cataleg: Arc<Cataleg>, acces: Arc<Acces>, port: u16) -> std
 }
 
 pub fn rutes(cataleg: Arc<Cataleg>, acces: Arc<Acces>) -> Router {
+    let publica = nom_public(acces.adreca()).map(Arc::from);
     let porteria = Porteria { cataleg, acces };
     let amb_sessio = middleware::from_fn_with_state(porteria.clone(), demana_sessio);
     Router::new()
@@ -114,34 +124,108 @@ pub fn rutes(cataleg: Arc<Cataleg>, acces: Arc<Acces>) -> Router {
             porteria.clone(),
             si_no_es_tancat,
         ))
+        // Ha de contestar també quan és tancat.
+        .route(SALUT, get(salut))
+        .layer(Extension(Salut::default()))
         .merge(crate::estatics::rutes())
-        .layer(middleware::from_fn(nomes_des_d_aqui))
+        .layer(middleware::from_fn_with_state(publica, nomes_des_d_aqui))
         .with_state(porteria)
 }
 
 /// Una altra web oberta al mateix navegador no ha de poder fer peticions en nom
 /// de qui té Espígol obert.
-async fn nomes_des_d_aqui(peticio: Request, seguent: Next) -> Response {
-    if ve_d_aqui(peticio.method(), peticio.headers()) {
+async fn nomes_des_d_aqui(
+    State(publica): State<Option<Arc<str>>>,
+    peticio: Request,
+    seguent: Next,
+) -> Response {
+    if ve_d_aqui(peticio.method(), peticio.headers(), publica.as_deref()) {
         seguent.run(peticio).await
     } else {
         (StatusCode::FORBIDDEN, "Aquesta petició no ve d'Espígol.").into_response()
     }
 }
 
-fn ve_d_aqui(metode: &Method, capcaleres: &HeaderMap) -> bool {
+/// `publica` és el nom de la web, si en té un de fora d'aquest ordinador.
+fn ve_d_aqui(metode: &Method, capcaleres: &HeaderMap, publica: Option<&str>) -> bool {
     let text = |nom| capcaleres.get(nom).and_then(|v| v.to_str().ok());
     let Some(amfitrio) = text(header::HOST) else {
         return false;
     };
-    let nom = amfitrio.rsplit_once(':').map_or(amfitrio, |(nom, _)| nom);
-    if !matches!(nom, "127.0.0.1" | "localhost") {
+    let esquema = if es_local(amfitrio) {
+        "http://"
+    } else if publica.is_some_and(|nom| nom.eq_ignore_ascii_case(amfitrio)) {
+        "https://"
+    } else {
         return false;
-    }
+    };
     match text(header::ORIGIN) {
-        Some(origen) => origen.strip_prefix("http://") == Some(amfitrio),
+        Some(origen) => origen
+            .strip_prefix(esquema)
+            .is_some_and(|nom| nom.eq_ignore_ascii_case(amfitrio)),
         None => metode == Method::GET || metode == Method::HEAD,
     }
+}
+
+/// Si un nom, amb port o sense, és d'aquest mateix ordinador.
+fn es_local(amfitrio: &str) -> bool {
+    let nom = amfitrio.rsplit_once(':').map_or(amfitrio, |(nom, _)| nom);
+    matches!(nom, "127.0.0.1" | "localhost")
+}
+
+/// El nom i el port d'una adreça que no és d'aquest ordinador.
+fn nom_public(adreca: &str) -> Option<&str> {
+    adreca.strip_prefix("https://").filter(|nom| !es_local(nom))
+}
+
+/// Una adreça pública ha d'anar per HTTPS, i no pot dur res darrere el nom: els
+/// navegadors no ho enviarien, i la web rebutjaria tothom.
+fn comprova_adreca(adreca: &str) -> Result<(), Error> {
+    if adreca.strip_prefix("http://").is_some_and(es_local) {
+        return Ok(());
+    }
+    let Some(nom) = adreca.strip_prefix("https://") else {
+        return Err(Error::Regla(format!(
+            "l'adreça {adreca} ha de començar per https://"
+        )));
+    };
+    let bo = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':');
+    if nom.is_empty() || !nom.chars().all(bo) {
+        return Err(Error::Regla(format!(
+            "l'adreça {adreca} només pot dur el nom de la web i el port"
+        )));
+    }
+    Ok(())
+}
+
+/// La darrera resposta de `/salut`, i quan es va mirar.
+#[derive(Clone, Default)]
+struct Salut(Arc<Mutex<Option<(Instant, StatusCode, String)>>>);
+
+/// Diu si el programa pot llegir les dades, i quina versió és.
+async fn salut(State(porteria): State<Porteria>, Extension(salut): Extension<Salut>) -> Response {
+    // Qui arriba mentre es mira espera, i aprofita la mateixa resposta.
+    let mut darrera = salut.0.lock().await;
+    let (codi, text) = match &*darrera {
+        Some((quan, codi, text)) if quan.elapsed() < DURA_SALUT => (*codi, text.clone()),
+        _ => {
+            let cataleg = porteria.cataleg;
+            let vist = tokio::task::spawn_blocking(move || cataleg.salut())
+                .await
+                .unwrap_or_else(|e| Err(Error::Intern(e.to_string())));
+            let (codi, text) = match vist {
+                Ok(false) => (StatusCode::OK, VERSIO_DEL_PROGRAMA.to_owned()),
+                Ok(true) => (StatusCode::OK, format!("{VERSIO_DEL_PROGRAMA} tancat")),
+                Err(e) => {
+                    eprintln!("no puc llegir les dades: {e}");
+                    (StatusCode::SERVICE_UNAVAILABLE, "malament".to_owned())
+                }
+            };
+            *darrera = Some((Instant::now(), codi, text.clone()));
+            (codi, text)
+        }
+    };
+    (codi, [(header::CACHE_CONTROL, "no-store")], text).into_response()
 }
 
 /// Crida `Acces` en un fil a part, com es fa amb el catàleg.

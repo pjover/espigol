@@ -8,6 +8,7 @@ prova:
 	cargo fmt --all --check
 	cargo clippy --workspace --all-targets --locked -- -D warnings
 	cargo test --workspace --locked --quiet
+	bash eines/publica/prova.sh
 
 # Un WhatsApp de mentida, amb socis inventats, per provar com s'entra.
 xat:

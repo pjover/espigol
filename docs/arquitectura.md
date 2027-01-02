@@ -47,7 +47,7 @@ Les fletxes seguides volen dir «crida». Les de punts, «s'endolla a».
 | `espigol-adaptadors` | Base de dades, adjunts, PDF, correu i WhatsApp | De les operacions i el domini |
 | `espigol` | L'executable. Només ajunta les peces | De tots |
 
-- **Tot passa pel catàleg.** Cap porta no té regles pròpies ni drets especials. Hi ha dues excepcions: [saber qui és algú](#qui-és-cadascú), i fer, obrir i repassar una còpia de seguretat. Aquestes tres són només a la terminal, perquè no poden anar dins una transacció o han de funcionar sense dades.
+- **Tot passa pel catàleg.** Cap porta no té regles pròpies ni drets especials. Hi ha tres excepcions: [saber qui és algú](#qui-és-cadascú), les còpies de seguretat i [`/salut`](#publicar-i-actualitzar-se). De les còpies, fer-ne una, obrir-la, repassar-la i apuntar que ha sortit són només a la terminal: no poden anar dins una transacció, han de funcionar sense dades, o les fa una màquina i no una persona.
 - **No hi ha API HTTP ni pantalla de terminal.**
 - **Els adaptadors es passen a mà** quan s'engega el programa, sense cap llibreria.
 - **Un port només es fa** per al que surt del programa o canvia tot sol: disc, hora, atzar, missatges i PDF.
@@ -149,7 +149,22 @@ Cada informe es calcula un sol cop, com a **dades**: títols, files i totals. D'
 
 **La de clau pública és sempre postquàntica,** en tot el que xifra Espígol: ha de resistir també els ordinadors quàntics. A les connexions amb altres, es fa servir sempre que l'altra banda ho permeti. Es fa servir una llibreria coneguda i mai un invent nostre, i les variants antigues es deixen fora en compilar.
 
+## Publicar i actualitzar-se
+
+**Fusionar una *pull request* publica una versió, si canvia res més que documents.** El perquè de tot és al [disseny](<dissenys/270102 Desplegar.md>).
+
+- **Ho fa GitHub,** amb `publica.yml`: tria el número (`v2.0.1`, `v2.0.2`…), passa `make prova`, fa el programa i el publica. Només la darrera feina té permís per publicar, i no executa res del projecte.
+- **Sempre es compara amb la darrera versió publicada,** no amb la fusió anterior. Així cap canvi no queda sense publicar. Ho decideix `eines/publica/tria.sh`.
+- **El fitxer** és `espigol-linux-x86_64`, fet amb musl: no depèn del sistema on funcioni.
+- **La versió de Rust és fixa,** a `rust-toolchain.toml`. Les accions de fora es criden pel seu codi exacte.
+- **La instal·lació que funciona no es toca mai.** Se'n fa una al costat amb una còpia de les dades, es prova i s'hi muda. Els scripts no van en aquest repositori.
+- **`/salut`** diu la versió i si el programa pot llegir totes les dades. No demana sessió. Si és tancat per repassar una còpia, també contesta bé.
+
+**L'adreça pública** es diu amb `--adreca`, i ha de ser `https://` i el nom, sense res més. La web només contesta a aquest nom i als d'aquest ordinador, i cada un només accepta peticions que surtin d'ell mateix. L'HTTPS el posa un altre programa, al davant.
+
 ## Com es comprova
+
+- **A cada *pull request*,** GitHub passa `make prova`.
 
 - **Proves de regles:** l'ordinador inventa milers de casos i cerca el que romp una regla.
 - **Comparació amb la v1** amb les dades del 2025 i del 2026, per als càlculs que també feia.
@@ -163,5 +178,4 @@ Rattle permet *demostrar* que un càlcul compleix les seves regles. El deixam fi
 
 | Què | Abans de |
 |---|---|
-| On es desplega i qui se'n cuida. El detall no va en aquest repositori | Obrir als socis |
 | Una llista de missatges pendents, per tornar a enviar els que fallin | Enviar reclamacions |
