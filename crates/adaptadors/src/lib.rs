@@ -1,6 +1,7 @@
 //! El que s'endolla als ports del catàleg.
 
 mod atzar;
+pub mod copia;
 mod rellotge;
 mod sqlite;
 

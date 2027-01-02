@@ -13,6 +13,8 @@ espigol-domini = { path = "crates/domini" }
 espigol-operacions = { path = "crates/operacions" }
 espigol-portes = { path = "crates/portes" }
 espigol-adaptadors = { path = "crates/adaptadors" }
+# Sense res més, només té les claus postquàntiques: les velles no compilen.
+age = { version = "0.13", default-features = false }
 askama = "0.16"
 axum = "0.8"
 clap = { version = "4.6", features = ["env", "string"] }
@@ -21,6 +23,7 @@ getrandom = "0.4"
 jiff = { version = "1.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
 proptest = "1.12"
 rmcp = { version = "3.17", default-features = false, features = ["server", "transport-io"] }
+rpassword = "8"
 rusqlite = { version = "0.44", features = ["bundled"] }
 rust_decimal = { version = "1.43", default-features = false, features = ["std"] }
 schemars = "1.2"
@@ -28,6 +31,7 @@ serde = { version = "1", features = ["derive"] }
 # Els camps d'un formulari surten en l'ordre en què s'escriuen al codi.
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.11"
+tar = { version = "0.4", default-features = false }
 time = { version = "0.3", default-features = false }
 tokio = { version = "1", features = ["rt-multi-thread", "net"] }
 tower = { version = "0.5", features = ["util"] }

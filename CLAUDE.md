@@ -10,6 +10,7 @@ Llegeix només el que necessitis per a la feina:
 |---|---|
 | `docs/producte.md` | Abans de tocar **què fa** el programa: regles, paraules, qui pot fer què |
 | `docs/arquitectura.md` | Abans de tocar **com està fet**: capes, llibreries, codi nou |
+| `docs/full-del-sobre.md` | Si canvien les ordres de les còpies de seguretat. El full ple, mai aquí |
 | `docs/dissenys/` | Per saber **per què** es va decidir una cosa. Tenen data i no es posen al dia |
 | `docs/esborranys/` | El que encara es discuteix. No és cap decisió |
 

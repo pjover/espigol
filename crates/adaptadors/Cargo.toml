@@ -1,16 +1,24 @@
 [package]
 name = "espigol-adaptadors"
-description = "El que s'endolla als ports: la base de dades i el rellotge"
+description = "El que s'endolla als ports: la base de dades, les còpies i el rellotge"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+age.workspace = true
 espigol-domini.workspace = true
 espigol-operacions.workspace = true
 getrandom.workspace = true
+jiff.workspace = true
 rusqlite.workspace = true
+serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
+tar.workspace = true
+
+[dev-dependencies]
+espigol-operacions = { workspace = true, features = ["proves"] }
 
 [lints]
 workspace = true

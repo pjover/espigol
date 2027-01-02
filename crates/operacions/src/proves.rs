@@ -8,8 +8,8 @@ use espigol_domini::{Any, Correu, IdentificadorWhatsApp, Rol, Soci, TipusSoci};
 
 use crate::acces::empremta;
 use crate::{
-    Acces, Anotacio, Atzar, Cataleg, Codi, Error, Linia, Magatzem, MagatzemAcces, Missatger, Passi,
-    Qui, Registre, Rellotge, Transaccio, TransaccioAcces,
+    Acces, Anotacio, Atzar, Cataleg, Codi, Copia, Error, Linia, Magatzem, MagatzemAcces, Missatger,
+    Passi, Qui, Registre, Rellotge, Transaccio, TransaccioAcces,
 };
 
 #[derive(Clone, Default)]
@@ -21,6 +21,8 @@ struct Dades {
     darrer_codi: i64,
     enllacos: Vec<Passi>,
     sessions: Vec<Passi>,
+    copies: BTreeMap<i64, Copia>,
+    recuperada: Option<i64>,
 }
 
 #[derive(Default)]
@@ -43,6 +45,15 @@ impl MagatzemEnMemoria {
         });
         dades.socis.insert(soci.numero, soci);
         secret
+    }
+
+    /// Com si les dades sortissin d'una còpia que encara no s'ha repassat.
+    pub fn posa_recuperada(&self, copia_de: i64) {
+        self.0.lock().unwrap().recuperada = Some(copia_de);
+    }
+
+    pub fn posa_copia(&self, copia: Copia) {
+        self.0.lock().unwrap().copies.insert(copia.quan, copia);
     }
 
     /// Quants codis, enllaços i sessions hi ha.
@@ -103,6 +114,10 @@ impl Registre for Dades {
     fn anota(&mut self, anotacio: &Anotacio) -> Result<(), Error> {
         self.registre.push(anotacio.clone());
         Ok(())
+    }
+
+    fn recuperada(&mut self) -> Result<Option<i64>, Error> {
+        Ok(self.recuperada)
     }
 }
 
@@ -250,6 +265,20 @@ impl Transaccio for Dades {
             .filter(|l| soci.is_none_or(|n| l.soci.as_ref().is_some_and(|(s, _)| *s == n)))
             .take(quantes)
             .collect())
+    }
+
+    fn copies(&mut self) -> Result<Vec<Copia>, Error> {
+        Ok(self.copies.values().cloned().collect())
+    }
+
+    fn desa_copia(&mut self, copia: &Copia) -> Result<(), Error> {
+        self.copies.insert(copia.quan, copia.clone());
+        Ok(())
+    }
+
+    fn treu_recuperada(&mut self) -> Result<(), Error> {
+        self.recuperada = None;
+        Ok(())
     }
 }
 

@@ -5,14 +5,14 @@ use std::time::Duration;
 
 use espigol_domini::{Any, IdentificadorWhatsApp, Rol, Soci};
 use espigol_operacions::{
-    Anotacio, Codi, Error, Linia, Magatzem, MagatzemAcces, Passi, Registre, Transaccio,
+    Anotacio, Codi, Copia, Error, Linia, Magatzem, MagatzemAcces, Passi, Registre, Transaccio,
     TransaccioAcces, Valor,
 };
 use rusqlite::types::Value;
-use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
 
 /// La versió de les taules. Puja cada cop que canvien.
-const VERSIO_TAULES: i64 = 4;
+pub(crate) const VERSIO_TAULES: i64 = 5;
 /// La versió del document JSON d'un any.
 const FORMAT_ANY: i64 = 1;
 
@@ -95,6 +95,20 @@ CREATE TABLE registre_valors (
     PRIMARY KEY (apunt, camp)
 ) STRICT;
 ",
+    "
+CREATE TABLE copies (
+    quan          INTEGER PRIMARY KEY,
+    socis         INTEGER NOT NULL,
+    anys          INTEGER NOT NULL,
+    clau          TEXT NOT NULL,
+    codi_empremta TEXT NOT NULL,
+    assajada      INTEGER
+) STRICT;
+CREATE TABLE recuperada (
+    unica    INTEGER PRIMARY KEY CHECK (unica = 1),
+    copia_de INTEGER NOT NULL
+) STRICT;
+",
 ];
 
 /// Les dades, en un fitxer SQLite. Obre una connexió per a cada transacció:
@@ -109,7 +123,7 @@ impl MagatzemSqlite {
         let magatzem = Self {
             fitxer: fitxer.to_owned(),
         };
-        let mut connexio = magatzem.connecta()?;
+        let mut connexio = magatzem.connecta(true)?;
         connexio
             .pragma_update(None, "journal_mode", "WAL")
             .map_err(intern)?;
@@ -138,11 +152,43 @@ impl MagatzemSqlite {
         Ok(magatzem)
     }
 
-    fn connecta(&self) -> Result<Connection, Error> {
-        let connexio = Connection::open(&self.fitxer)
+    /// Obre un fitxer que ja hi ha de ser, sense crear-lo ni tocar-ne les
+    /// taules.
+    pub fn obre_existent(fitxer: &Path) -> Result<Self, Error> {
+        if !fitxer.is_file() {
+            return Err(Error::NoTrobat(format!(
+                "no hi ha cap fitxer de dades a {}",
+                fitxer.display()
+            )));
+        }
+        let magatzem = Self {
+            fitxer: fitxer.to_owned(),
+        };
+        let versio: i64 = magatzem
+            .connecta(false)?
+            .pragma_query_value(None, "user_version", |fila| fila.get(0))
+            .map_err(intern)?;
+        if versio != VERSIO_TAULES {
+            return Err(Error::Regla(format!(
+                "el fitxer de dades és de la versió {versio}, i aquest programa fa servir la {VERSIO_TAULES}"
+            )));
+        }
+        Ok(magatzem)
+    }
+
+    /// Només crea el fitxer el primer cop. Després, si no hi és, ha de fallar:
+    /// unes dades buides semblarien bones.
+    pub(crate) fn connecta(&self, crea: bool) -> Result<Connection, Error> {
+        let mut com = OpenFlags::default();
+        com.set(OpenFlags::SQLITE_OPEN_CREATE, crea);
+        let connexio = Connection::open_with_flags(&self.fitxer, com)
             .map_err(|e| Error::Intern(format!("no puc obrir {}: {e}", self.fitxer.display())))?;
         connexio
             .busy_timeout(Duration::from_secs(5))
+            .map_err(intern)?;
+        // El que s'esborra ha de desaparèixer també del fitxer.
+        connexio
+            .pragma_update(None, "secure_delete", true)
             .map_err(intern)?;
         Ok(connexio)
     }
@@ -154,7 +200,7 @@ impl MagatzemSqlite {
         desa: bool,
         feina: impl FnOnce(&mut EnCurs) -> Result<(), Error>,
     ) -> Result<(), Error> {
-        let mut connexio = self.connecta()?;
+        let mut connexio = self.connecta(false)?;
         // Qui ha de desar fa cua des del principi: el que llegeix no pot
         // canviar abans que acabi.
         let comportament = if desa {
@@ -345,6 +391,38 @@ impl Transaccio for EnCurs<'_> {
         };
         llegeix().map_err(intern)
     }
+
+    fn copies(&mut self) -> Result<Vec<Copia>, Error> {
+        self.0
+            .prepare(
+                "SELECT quan, socis, anys, clau, codi_empremta, assajada FROM copies ORDER BY quan",
+            )
+            .and_then(|mut c| {
+                c.query_map([], |f| {
+                    Ok(Copia {
+                        quan: f.get(0)?,
+                        socis: f.get::<_, u32>(1)? as usize,
+                        anys: f.get::<_, u32>(2)? as usize,
+                        clau: f.get(3)?,
+                        codi_empremta: f.get(4)?,
+                        assajada: f.get(5)?,
+                    })
+                })?
+                .collect()
+            })
+            .map_err(intern)
+    }
+
+    fn desa_copia(&mut self, c: &Copia) -> Result<(), Error> {
+        self.fes(
+            "INSERT OR REPLACE INTO copies (quan, socis, anys, clau, codi_empremta, assajada) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![c.quan, c.socis as i64, c.anys as i64, c.clau, c.codi_empremta, c.assajada],
+        )
+    }
+
+    fn treu_recuperada(&mut self) -> Result<(), Error> {
+        self.fes("DELETE FROM recuperada", [])
+    }
 }
 
 impl Registre for EnCurs<'_> {
@@ -387,6 +465,13 @@ impl Registre for EnCurs<'_> {
             self.fes(ordre, [soci])?;
         }
         Ok(())
+    }
+
+    fn recuperada(&mut self) -> Result<Option<i64>, Error> {
+        self.0
+            .query_row("SELECT copia_de FROM recuperada", [], |f| f.get(0))
+            .optional()
+            .map_err(intern)
     }
 
     fn anota(&mut self, a: &Anotacio) -> Result<(), Error> {
@@ -654,6 +739,6 @@ fn fitxa_rompuda(numero: u32) -> Error {
     Error::Intern(format!("la fitxa del soci {numero} no es pot llegir"))
 }
 
-fn intern(e: impl std::fmt::Display) -> Error {
+pub(crate) fn intern(e: impl std::fmt::Display) -> Error {
     Error::Intern(e.to_string())
 }

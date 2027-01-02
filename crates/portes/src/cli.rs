@@ -3,7 +3,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use clap::{Arg, ArgAction, Command, value_parser};
+use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use espigol_operacions::{
     Acces, Camp, Cataleg, Definicio, Enllac, Error, Mode, Porta, Qui, Resposta,
 };
@@ -11,14 +11,15 @@ use serde_json::Value;
 
 /// El commit d'on surt el programa. El posa `make instala`; si es compila a mà,
 /// no se sap.
-const VERSIO: &str = match option_env!("ESPIGOL_VERSIO") {
+pub const VERSIO: &str = match option_env!("ESPIGOL_VERSIO") {
     Some(versio) => versio,
     None => "sense instal·lar",
 };
 
 /// El que s'ha demanat a la terminal.
 pub struct Ordre {
-    pub dades: PathBuf,
+    /// On són les dades. Només hi falten si l'ordre no les necessita.
+    pub dades: Option<PathBuf>,
     /// El que s'ha escrit per dir qui és. Per saber de qui es tracta s'han de
     /// mirar les dades.
     pub persona: Option<String>,
@@ -42,6 +43,19 @@ pub enum Accio {
         soci: u32,
     },
     Mcp,
+    /// Les còpies de seguretat tampoc no són al catàleg: no es poden fer dins
+    /// una transacció, i obrir-ne una ha d'anar sense dades.
+    FesCopia {
+        carpeta: PathBuf,
+        clau: PathBuf,
+    },
+    RecuperaCopia {
+        fitxer: PathBuf,
+        carpeta: PathBuf,
+    },
+    RepassaCopia {
+        mode: Mode,
+    },
 }
 
 /// Llegeix els arguments. Si no són bons, o si es demana ajuda, escriu el que
@@ -49,11 +63,17 @@ pub enum Accio {
 pub fn llegeix(arguments: impl IntoIterator<Item = OsString>) -> Result<Ordre, Error> {
     let definicions = Cataleg::totes();
     let m = ordre(&definicions).get_matches_from(arguments);
-    let dades = m.get_one::<PathBuf>("dades").cloned().ok_or_else(|| {
-        Error::DadesIncorrectes(
-            "falta dir on són les dades: posa --dades FITXER o la variable ESPIGOL_DADES".into(),
-        )
-    })?;
+    let ruta = |valors: &ArgMatches, nom| {
+        let ruta: &PathBuf = valors.get_one(nom).expect("és obligatori");
+        ruta.clone()
+    };
+    let mode = |valors: &ArgMatches| {
+        if valors.get_flag("confirma") {
+            Mode::Desa
+        } else {
+            Mode::Simula
+        }
+    };
     let accio = match m.subcommand() {
         Some(("mcp", _)) => Accio::Mcp,
         Some(("web", sub)) => Accio::Web {
@@ -67,6 +87,21 @@ pub fn llegeix(arguments: impl IntoIterator<Item = OsString>) -> Result<Ordre, E
         }
         Some((grup, sub)) => {
             let (accio, valors) = sub.subcommand().expect("clap obliga a posar-la");
+            let de_copies = match (grup, accio) {
+                ("copia", "fes") => Some(Accio::FesCopia {
+                    carpeta: ruta(valors, "a"),
+                    clau: ruta(valors, "clau"),
+                }),
+                ("copia", "recupera") => Some(Accio::RecuperaCopia {
+                    fitxer: ruta(valors, "fitxer"),
+                    carpeta: ruta(valors, "a"),
+                }),
+                ("copia", "repassa") => Some(Accio::RepassaCopia { mode: mode(valors) }),
+                _ => None,
+            };
+            if let Some(accio) = de_copies {
+                return acaba(&m, accio);
+            }
             let definicio = definicions
                 .iter()
                 .find(|d| d.nom.split_once('.') == Some((grup, accio)))
@@ -76,8 +111,8 @@ pub fn llegeix(arguments: impl IntoIterator<Item = OsString>) -> Result<Ordre, E
                 entrada: Camp::entrada(&definicio.camps, |nom| {
                     valors.get_one::<String>(nom).map(String::as_str)
                 })?,
-                mode: if definicio.escriu && !valors.get_flag("confirma") {
-                    Mode::Simula
+                mode: if definicio.escriu {
+                    mode(valors)
                 } else {
                     Mode::Desa
                 },
@@ -85,6 +120,17 @@ pub fn llegeix(arguments: impl IntoIterator<Item = OsString>) -> Result<Ordre, E
         }
         None => unreachable!("clap obliga a posar una ordre"),
     };
+    acaba(&m, accio)
+}
+
+/// Hi afegeix el que es pot dir a totes les ordres.
+fn acaba(m: &ArgMatches, accio: Accio) -> Result<Ordre, Error> {
+    let dades = m.get_one::<PathBuf>("dades").cloned();
+    if dades.is_none() && !matches!(accio, Accio::RecuperaCopia { .. }) {
+        return Err(Error::DadesIncorrectes(
+            "falta dir on són les dades: posa --dades FITXER o la variable ESPIGOL_DADES".into(),
+        ));
+    }
     Ok(Ordre {
         dades,
         persona: m.get_one::<String>("persona").cloned(),
@@ -104,14 +150,88 @@ pub fn executa(
     entrada: Value,
     mode: Mode,
 ) -> Result<String, Error> {
-    let Resposta { informe, desat, .. } = cataleg.executa(qui, Porta::Cli, nom, entrada, mode)?;
-    let mut text = informe.markdown();
-    if desat {
-        text += "\nDesat.\n";
-    } else if cataleg.definicio(nom)?.escriu {
-        text += "\nSimulació: no s'ha desat res. Per desar-ho, repeteix l'ordre amb --confirma.\n";
+    let resposta = cataleg.executa(qui, Porta::Cli, nom, entrada, mode)?;
+    let mut text = resposta.informe.markdown();
+    if cataleg.definicio(nom)?.escriu {
+        text += si_s_ha_desat(&resposta);
     }
     Ok(text)
+}
+
+/// Repassa una còpia recuperada i torna el text que s'ha d'escriure.
+pub fn repassa(cataleg: &Cataleg, qui: &Qui, mode: Mode) -> Result<String, Error> {
+    let resposta = cataleg.repassa_copia(qui, mode)?;
+    let mut text = resposta.informe.markdown();
+    text += si_s_ha_desat(&resposta);
+    if resposta.desat {
+        text += "La web ja és oberta.\n";
+    }
+    Ok(text)
+}
+
+fn si_s_ha_desat(resposta: &Resposta) -> &'static str {
+    if resposta.desat {
+        "\nDesat.\n"
+    } else {
+        "\nSimulació: no s'ha desat res. Per desar-ho, repeteix l'ordre amb --confirma.\n"
+    }
+}
+
+/// Les ordres de les còpies que no surten del catàleg.
+fn ordres_de_copies() -> Command {
+    let ruta = |nom: &'static str, valor: &'static str, ajuda: &'static str| {
+        Arg::new(nom)
+            .long(nom)
+            .value_name(valor)
+            .value_parser(value_parser!(PathBuf))
+            .required(true)
+            .help(ajuda)
+    };
+    grup("copia")
+        .subcommand(
+            Command::new("fes")
+                .about("Fa una còpia de seguretat tancada amb una clau, i esborra les que sobren")
+                .arg(ruta(
+                    "a",
+                    "CARPETA",
+                    "La carpeta on es desa. Ja hi ha de ser",
+                ))
+                .arg(ruta("clau", "FITXER", "El fitxer amb la clau que tanca")),
+        )
+        .subcommand(
+            Command::new("recupera")
+                .about("Obre una còpia dins una carpeta nova. Demana la clau per pantalla")
+                .arg(
+                    Arg::new("fitxer")
+                        .value_name("FITXER")
+                        .value_parser(value_parser!(PathBuf))
+                        .required(true)
+                        .help("La còpia, que acaba en .age"),
+                )
+                .arg(ruta(
+                    "a",
+                    "CARPETA",
+                    "La carpeta on es desa. No hi ha de ser",
+                )),
+        )
+        .subcommand(
+            Command::new("repassa")
+                .about("Ensenya el que s'ha de repassar d'una còpia recuperada, i obre la web")
+                .arg(confirma("Ja s'ha repassat. Sense això, només ho ensenya")),
+        )
+}
+
+fn grup(nom: &'static str) -> Command {
+    Command::new(nom)
+        .subcommand_required(true)
+        .arg_required_else_help(true)
+}
+
+fn confirma(ajuda: &'static str) -> Arg {
+    Arg::new("confirma")
+        .long("confirma")
+        .action(ArgAction::SetTrue)
+        .help(ajuda)
 }
 
 /// Fa un enllaç d'emergència i torna el text que s'ha d'escriure.
@@ -135,7 +255,7 @@ fn ordre(definicions: &[Definicio]) -> Command {
                 .env("ESPIGOL_DADES")
                 .value_name("FITXER")
                 .value_parser(value_parser!(PathBuf))
-                .help("El fitxer de dades. Es crea si no hi és"),
+                .help("El fitxer de dades. Es crea si no hi és, menys per fer una còpia"),
         )
         .arg(
             Arg::new("persona")
@@ -188,7 +308,8 @@ fn ordre(definicions: &[Definicio]) -> Command {
         )
         .subcommand(Command::new("mcp").about("Obre la porta per als agents d'IA"));
 
-    let mut grups: Vec<(&str, Command)> = Vec::new();
+    let copies = ordres_de_copies().about("Les còpies de seguretat");
+    let mut grups: Vec<(&str, Command)> = vec![("copia", copies)];
     for d in definicions {
         let (grup, accio) = d.nom.split_once('.').expect("el nom és grup.acció");
         let mut sub = Command::new(accio).about(d.descripcio);
@@ -203,21 +324,14 @@ fn ordre(definicions: &[Definicio]) -> Command {
             );
         }
         if d.escriu {
-            sub = sub.arg(
-                Arg::new("confirma")
-                    .long("confirma")
-                    .action(ArgAction::SetTrue)
-                    .help("Desa els canvis. Sense això, només els simula"),
-            );
+            sub = sub.arg(confirma("Desa els canvis. Sense això, només els simula"));
         }
         match grups.iter_mut().find(|(nom, _)| *nom == grup) {
             Some((_, ordre)) => *ordre = ordre.clone().subcommand(sub),
             None => grups.push((
                 grup,
-                Command::new(grup)
+                self::grup(grup)
                     .about(format!("Operacions de «{grup}»"))
-                    .subcommand_required(true)
-                    .arg_required_else_help(true)
                     .subcommand(sub),
             )),
         }
@@ -230,11 +344,27 @@ fn ordre(definicions: &[Definicio]) -> Command {
 
 #[cfg(test)]
 mod proves {
+    use std::iter;
+
     use super::*;
 
     #[test]
     fn les_ordres_estan_ben_definides() {
         ordre(&Cataleg::totes()).debug_assert();
+    }
+
+    #[test]
+    fn nomes_recuperar_una_copia_va_sense_dades() {
+        let demana = |ordre: &[&str]| {
+            let arguments = iter::once("espigol").chain(ordre.iter().copied());
+            llegeix(arguments.map(OsString::from))
+        };
+        // Si qui fa la prova té la variable posada, no es pot comprovar.
+        if std::env::var_os("ESPIGOL_DADES").is_none() {
+            assert!(demana(&["copia", "recupera", "x.age", "--a", "y"]).is_ok());
+            assert!(demana(&["copia", "fes", "--a", "x", "--clau", "y"]).is_err());
+            assert!(demana(&["copia", "mostra"]).is_err());
+        }
     }
 
     fn mode(extra: &[&str]) -> Mode {

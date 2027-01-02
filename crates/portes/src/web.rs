@@ -16,7 +16,7 @@ use axum::routing::{get, post};
 use axum::{Extension, Router};
 use espigol_operacions::{
     Acces, Camp, Cataleg, Definicio, Error, Fila, Identitat, Informe, Mode, Porta, Qui, Resposta,
-    Seccio, TipusCamp, TipusSoci,
+    Seccio, TANCAT, TipusCamp, TipusSoci,
 };
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
@@ -32,6 +32,8 @@ pub enum Pagina {
     MevesDades,
     /// El registre: surt de seguida, i damunt es pot triar un soci.
     Registre,
+    /// Les còpies de seguretat: què se'n sap, i on s'escriu el codi de l'assaig.
+    Copies,
 }
 
 /// La pàgina de cada operació. Una operació que no hi sigui no surt a la web, i
@@ -50,6 +52,8 @@ pub const PAGINES: &[(&str, Pagina)] = &[
     ("soci.baixa", Pagina::Formulari),
     ("soci.reactiva", Pagina::Formulari),
     ("registre.mostra", Pagina::Registre),
+    (COPIES, Pagina::Copies),
+    (ASSAIG, Pagina::Copies),
 ];
 
 /// El nom del botó de confirmar. El guió baix evita que sigui el d'una dada.
@@ -61,6 +65,10 @@ const DES_DE: &str = "_des_de";
 /// Els camps que la pàgina d'una fitxa tracta a part.
 const SOCI: &str = "soci";
 const VERSIO: &str = "versio";
+
+/// Les dues operacions que van a la pàgina de les còpies.
+const COPIES: &str = "copia.mostra";
+const ASSAIG: &str = "copia.provada";
 
 type Valors = HashMap<String, String>;
 
@@ -102,6 +110,10 @@ pub fn rutes(cataleg: Arc<Cataleg>, acces: Arc<Acces>) -> Router {
         .route(SURT, post(surt))
         .route("/entra/{secret}", get(mira_enllac).post(entra))
         .route("/entra/{secret}/no", post(no_soc_jo))
+        .layer(middleware::from_fn_with_state(
+            porteria.clone(),
+            si_no_es_tancat,
+        ))
         .merge(crate::estatics::rutes())
         .layer(middleware::from_fn(nomes_des_d_aqui))
         .with_state(porteria)
@@ -141,6 +153,27 @@ async fn a_la_porteria<T: Send + 'static>(
     tokio::task::spawn_blocking(move || feina(&acces))
         .await
         .map_err(|e| Error::Intern(e.to_string()))?
+}
+
+/// Mentre es repassa una còpia recuperada no hi pot entrar ningú. Es mira a cada
+/// petició: la web podria estar engegada d'abans.
+async fn si_no_es_tancat(
+    State(porteria): State<Porteria>,
+    peticio: Request,
+    seguent: Next,
+) -> Response {
+    match a_la_porteria(&porteria, Acces::tancat).await {
+        Ok(false) => seguent.run(peticio).await,
+        Ok(true) => pinta(
+            StatusCode::SERVICE_UNAVAILABLE,
+            &Entrada {
+                titol: TANCAT,
+                text: "Torna-ho a provar d'aquí a una estona.",
+                entra: None,
+            },
+        ),
+        Err(e) => pagina_d_error(&e),
+    }
 }
 
 /// Mira de qui és la sessió, i només deixa passar qui toca.
@@ -282,8 +315,13 @@ async fn inici(Extension(estat): Extension<Estat>) -> Response {
     let operacions = estat
         .cataleg
         .definicions_per_a(&estat.qui)
-        .filter(|d| te_pagina(d.nom))
+        // L'assaig és dins la pàgina de les còpies.
+        .filter(|d| te_pagina(d.nom) && d.nom != ASSAIG)
         .collect();
+    let avisos = match avisos_de_copies(&estat).await {
+        Ok(avisos) => avisos,
+        Err(e) => return pagina_d_error(&e),
+    };
     let nifs = match nifs_canviats(&estat).await {
         Ok(nifs) => nifs,
         Err(e) => return pagina_d_error(&e),
@@ -292,9 +330,22 @@ async fn inici(Extension(estat): Extension<Estat>) -> Response {
         operacions,
         alies: estat.qui.nom(),
         nifs,
+        avisos,
         surt: SURT,
     };
     pinta(StatusCode::OK, &pagina)
+}
+
+/// El que s'ha d'avisar de les còpies, si qui ho mira en pot saber res.
+async fn avisos_de_copies(estat: &Estat) -> Result<Vec<String>, Error> {
+    if !estat.cataleg.definicio(COPIES)?.deixa(&estat.qui) {
+        return Ok(Vec::new());
+    }
+    let copies = crida(estat, COPIES, json!({}), Mode::Simula).await?;
+    let avisos = copies.dades["avisos"].as_array().into_iter().flatten();
+    Ok(avisos
+        .filter_map(|a| a.as_str().map(str::to_owned))
+        .collect())
 }
 
 /// Els socis que fa poc que s'han canviat el NIF: el número, l'àlies i quan.
@@ -329,6 +380,9 @@ async fn consulta(
     };
     // Una dada personal no ha d'anar mai a una adreça: queden desades pertot.
     valors.retain(|nom, _| !definicio.camps.iter().any(|c| c.nom == *nom && c.personal));
+    if pagina(definicio.nom) == Some(Pagina::Copies) {
+        return copies(&estat, None).await;
+    }
     if pagina(definicio.nom) == Some(Pagina::Registre) {
         return registre(&estat, definicio, &valors).await;
     }
@@ -366,6 +420,10 @@ async fn envia(
         Ok(d) => d,
         Err(e) => return pagina_d_error(&e),
     };
+    if definicio.nom == ASSAIG {
+        let resultat = demana(&estat, definicio, &valors, Mode::Desa).await;
+        return copies(&estat, Some(resultat)).await;
+    }
     // Sense haver carregat la fitxa, un camp en blanc esborraria la dada.
     let pagina = pagina(definicio.nom);
     let amb_versio = [Pagina::Fitxa, Pagina::MevesDades].map(Some);
@@ -578,6 +636,33 @@ async fn formulari(
     pinta(codi, &pagina)
 }
 
+/// La pàgina de les còpies. Si s'acaba d'escriure un codi, diu si era bo.
+async fn copies(estat: &Estat, assaig: Option<Result<Resposta, Error>>) -> Response {
+    let (definicio, assajar) = match (
+        estat.cataleg.definicio(COPIES),
+        estat.cataleg.definicio(ASSAIG),
+    ) {
+        (Ok(copies), Ok(assaig)) => (copies, assaig),
+        (Err(e), _) | (_, Err(e)) => return pagina_d_error(&e),
+    };
+    let informe = match crida(estat, COPIES, json!({}), Mode::Simula).await {
+        Ok(r) => r.informe,
+        Err(e) => return pagina_d_error(&e),
+    };
+    let (codi, error) = match &assaig {
+        Some(Err(e)) => (codi(e), Some(text_public(e))),
+        _ => (StatusCode::OK, None),
+    };
+    let pagina = PaginaCopies {
+        definicio,
+        assajar,
+        informe,
+        desat: matches!(assaig, Some(Ok(_))),
+        error,
+    };
+    pinta(codi, &pagina)
+}
+
 /// El registre de canvis, amb els més nous primer.
 async fn registre(estat: &Estat, definicio: &Definicio, valors: &Valors) -> Response {
     let resposta = match demana(estat, definicio, valors, Mode::Simula).await {
@@ -714,6 +799,8 @@ struct Inici<'a> {
     /// De qui és la sessió.
     alies: &'a str,
     nifs: Vec<(String, String, String)>,
+    /// El que s'ha de saber de les còpies de seguretat.
+    avisos: Vec<String>,
     surt: &'static str,
 }
 
@@ -762,6 +849,17 @@ struct PaginaRegistre<'a> {
     /// Si n'hi ha de més antics, des d'on s'han de demanar.
     mes_antics: Option<i64>,
     enrere: String,
+}
+
+#[derive(Template)]
+#[template(path = "copies.html")]
+struct PaginaCopies<'a> {
+    definicio: &'a Definicio,
+    /// L'operació del formulari, d'on surten el camp i els textos.
+    assajar: &'a Definicio,
+    informe: Informe,
+    desat: bool,
+    error: Option<String>,
 }
 
 #[derive(Template)]

@@ -68,7 +68,7 @@ impl Informe {
     pub fn markdown(&self) -> String {
         let net = |text: &str| text.replace('|', "\\|").replace('\n', " ");
         let mut sortida = format!("# {}\n", self.titol);
-        if self.seccions.is_empty() && self.nota.is_none() {
+        if !self.files.is_empty() || (self.seccions.is_empty() && self.nota.is_none()) {
             sortida += "\n| Concepte | Valor |\n|---|---:|\n";
         }
         for fila in &self.files {
