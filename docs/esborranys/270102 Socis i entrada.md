@@ -17,6 +17,9 @@ Ara no hi ha manera de saber qui fa servir la web. Abans d'obrir-la als socis, e
 - El primer administrador es crea des de la terminal.
 - En donar-se d'alta, el soci corregeix les seves dades i les confirma.
 - **Porta d'emergència.** Si el WhatsApp falla, una ordre de terminal fa un enllaç d'un sol ús per a una persona, i queda apuntat al registre. Només la fa servir l'administrador, i mai des de la web.
+- La baixa i la pèrdua d'un rol valen a l'instant, encara que la sessió sigui oberta.
+- Es poden canviar les proves que donen per fet que a la web no s'hi ha d'entrar, i la que compta les operacions dels agents. Les noves han de comprovar més, no menys.
+- El correu s'envia amb un servidor SMTP que ja tenim. Com s'hi connecta no va en aquest repositori.
 - El correu serveix per comprovar qui és el soci el primer cop. També pot ser una còpia de la informació important.
 
 ## Riscs
@@ -87,7 +90,7 @@ El soci pot corregir les seves dades. El repartiment de qui canvia què és una 
 | Tipus de soci, rols i seccions | Només l'administrador: diuen què pot fer |
 | Data d'alta, aportació i baixa | Només l'administrador |
 
-**Si un soci es canvia el NIF,** el canvi val de seguida i queda marcat «per comprovar» fins que l'administrador el mira. Surt als documents del Consorci, i un error hi pot aturar l'ajut. **Proposta:** l'avís surt a la pàgina d'inici de l'administrador; quan hi hagi textos aprovats per Meta, també per WhatsApp.
+**Si un soci es canvia el NIF,** el canvi val de seguida i l'administrador en rep un avís, perquè el pugui comprovar. No queda cap marca a la fitxa. De moment, l'avís surt a la seva pàgina d'inici; quan hi hagi textos aprovats per Meta, també per WhatsApp.
 
 L'adreça no fa falta. La fitxa ha de poder créixer: més endavant s'hi afegiran les finques, els contractes de lloguer amb la cooperativa i altres dades que es necessitin, sense refer el que ja hi hagi.
 
@@ -97,19 +100,17 @@ Propostes, encara per aprovar:
 
 - **Qui demana cada cosa.** La web i les operacions han de saber quina persona les fa servir. Ara la web sempre fa d'administrador.
 - **L'entrada va devora el catàleg,** i no a dins: un agent no ha de poder demanar cap enllaç.
-- **La baixa i la pèrdua d'un rol valen a l'instant.**
 
 ## Ordre de la feina
 
-**Proposta:**
+Aprovat per en Pere. Seran uns quants tiquets:
 
 1. Socis i rols: la fitxa, a la terminal i a la web. No depèn de Meta.
 2. Entrar amb l'enllaç, amb un WhatsApp i un correu de mentida que escriuen els missatges a la terminal. Tampoc no en depèn.
 3. Desplegar: perquè Meta pugui avisar el programa, ha de ser a internet.
-4. Connectar-hi el WhatsApp de veres, amb el número de prova.
+4. Connectar-hi el WhatsApp i el correu de veres, amb el número de prova.
 
 ## Encara per aclarir
 
 - Si tots els que hi han d'entrar tenen un correu que miren. Fa falta el primer cop.
-- Amb quin servei s'envien els correus.
 - Les propostes de més amunt.
