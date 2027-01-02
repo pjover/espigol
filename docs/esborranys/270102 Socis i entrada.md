@@ -61,7 +61,7 @@ sequenceDiagram
 Es fa quan el soci encara no ha comprovat el seu WhatsApp, i es repeteix si l'administrador li canvia el mòbil o si arriba un identificador nou. Comprova que qui té el WhatsApp també té el correu de la fitxa.
 
 1. L'administrador fa la fitxa, amb el mòbil i el correu, i diu al soci que escrigui «entrar».
-2. El programa cerca la fitxa pel telèfon del missatge. Si el missatge no duu telèfon, demana al soci que escrigui el seu correu i la cerca per allà.
+2. El programa cerca la fitxa pel telèfon del missatge. Si el missatge no duu telèfon, demana al soci que mostri el seu número i torni a escriure «entrar». Després el pot tornar a amagar.
 3. Envia un codi de sis xifres al correu de la fitxa.
 4. El soci escriu el codi al mateix xat. El programa desa el seu identificador de WhatsApp a la fitxa i li envia l'enllaç.
 5. El soci entra, mira les seves dades, les corregeix i les confirma. Fins que no ho fa, la web no li ensenya cap altra pàgina, també si ha entrat per la porta d'emergència. Només ho ha de fer una vegada.
@@ -76,14 +76,12 @@ Es fa quan el soci encara no ha comprovat el seu WhatsApp, i es repeteix si l'ad
 |---|---|
 | Un identificador que ja és a una fitxa | És aquell soci |
 | Un identificador nou, amb el telèfon d'una fitxa | Fa el primer cop, també si la fitxa ja tenia un altre identificador |
-| Un identificador nou, sense telèfon | Demana el correu. Només serveix si la fitxa encara no té cap identificador |
+| Un identificador nou, sense telèfon | Demana que mostri el número |
 | Un identificador nou, amb un telèfon que no és a cap fitxa | Diu que no pot entrar |
 
 La segona fila protegeix d'un cas concret: un soci deixa el seu número i l'operadora el dona a una altra persona. El telèfon és el mateix, però l'identificador no.
 
 Meta [envia l'identificador a tots els missatges i el canvia quan algú canvia de número](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids/). Per això, quan un soci canvia de número, l'administrador li ha de canviar el mòbil a la fitxa, i després el soci repeteix el primer cop.
-
-**Cercar la fitxa pel correu només serveix si encara no té cap WhatsApp.** Es torna a mirar quan s'escriu el codi. Si ja en té un, el xat contesta el mateix de sempre, però no envia res. Si no ho féssim així, algú que llegís el correu d'un soci podria posar el seu WhatsApp en lloc del d'ell.
 
 ### Què contesta el xat
 
@@ -91,15 +89,13 @@ El programa mira el text per aquest ordre:
 
 1. Si diu «entrar», comença. Les majúscules, els espais, les cometes i el punt final no compten.
 2. Si són sis xifres, és un codi.
-3. Si és un correu i el missatge no duu telèfon, cerca una fitxa que no tengui cap WhatsApp.
-4. Si no és res d'això, no l'entén.
+3. Si no és res d'això, no l'entén.
 
 | Moment | Text |
 |---|---|
 | No l'entén | «Soc el programa de la cooperativa i no t'he entès. Per entrar a la web, escriu: entrar» |
 | No pot entrar, sigui soci o no | «Amb aquest telèfon no es pot entrar. Si creus que és un error, parla amb la cooperativa.» |
-| El missatge no duu telèfon | «Escriu el correu que vas donar a la cooperativa.» |
-| Ha escrit un correu, el tenguem o no | «Si tenim apuntat aquest correu, hi rebràs un codi. Escriu-lo aquí. Si no t'arriba, mira el correu brossa o parla amb la cooperativa.» |
+| El missatge no duu telèfon | «El teu número està amagat. Per al primer cop, mostra'l al WhatsApp i torna a escriure: entrar» |
 | Primer cop | «T'hem enviat un codi al correu. Escriu-lo aquí. Si no t'arriba, mira el correu brossa.» |
 | La fitxa no té correu | «Ens falta el teu correu. Parla amb la cooperativa.» |
 | El correu no s'ha pogut enviar | «Ara no podem enviar el correu. D'aquí a una estona, torna a escriure: entrar» |
@@ -115,11 +111,11 @@ El correu del codi diu: «Escriu-lo només al WhatsApp d'Espígol. No el diguis 
 | Cosa | Límit |
 |---|---|
 | Codi | 10 minuts i cinc intents. Un de nou anul·la l'anterior del mateix WhatsApp |
-| Codis que pot demanar un mateix WhatsApp | Tres cada hora, tant si el correu hi és com si no |
+| Codis que pot demanar un mateix WhatsApp | Tres cada hora |
 | Enllaç | 15 minuts i un sol ús. Un de nou anul·la l'anterior |
 | Sessió | 7 dies des que s'hi entra |
 
-Quan es passa un límit, s'ha d'esperar. Els límits són de qui escriu, i no de la fitxa. Així, un desconegut que escrigui el correu d'un soci només es gasta els seus intents, i no el deixa fora.
+Quan es passa un límit, s'ha d'esperar. Els límits són de qui escriu, i no de la fitxa: un desconegut només es gasta els seus.
 
 ### L'enllaç
 
@@ -173,7 +169,7 @@ El que hi ha al catàleg també ho poden demanar els agents. Si fer un enllaç h
 - **Si un soci es canvia el correu,** val de seguida. Si s'equivoca, el torna a canviar ell o l'administrador.
 - **Per canviar dos mòbils entre ells,** se'n buida un primer.
 - **Mòbils i correus es comparen nets:** sense espais, amb el prefix del país i sense distingir majúscules. Un mòbil sense prefix és espanyol.
-- **Dos socis poden tenir el mateix correu.** La llista de socis ho marca. Només és un problema si un dels dos amaga el telèfon: no sabem quin és, i no s'envia cap codi. L'administrador ha de canviar el correu d'un dels dos.
+- **Dos socis poden tenir el mateix correu.** El telèfon els distingeix.
 
 ## Les dades personals
 
@@ -205,7 +201,7 @@ De si mateix, cada soci ho veu tot menys l'identificador, que no surt enlloc.
 |---|---|---|
 | S'hi entra pel WhatsApp | Per correu | Els socis l'usen cada dia. Com que escriuen ells primer, no fa falta cap text aprovat per Meta |
 | El WhatsApp és obligatori | Poder fer-ho tot per la web sense WhatsApp | Una sola manera d'entrar és més fàcil d'explicar i de mantenir. A canvi, sense Meta no hi entra cap soci, llevat de la porta d'emergència |
-| Codi per correu, escrit al xat | Un enllaç al correu que demana el mòbil | Té menys passes i serveix si el telèfon és amagat |
+| Codi per correu, escrit al xat | Un enllaç al correu que demana el mòbil | Té menys passes |
 | Codi per correu | Tres xifres del NIF | El NIF el coneix massa gent, i el codi també comprova que el correu funciona |
 | Codi per correu | Un codi donat en mà per l'administrador | Hauria de veure els socis un per un |
 | Desar l'identificador | Demanar el codi cada vegada a qui amaga el telèfon | Hauria d'obrir el correu cada setmana |
@@ -216,7 +212,7 @@ De si mateix, cada soci ho veu tot menys l'identificador, que no surt enlloc.
 |---|---|
 | Meta bloca el número o tarda a donar permisos | La porta d'emergència |
 | Algú enganya un soci perquè li digui el codi | El correu l'avisa. El risc hi és, i l'acceptam |
-| Un soci amaga el telèfon, i algú que li llegeix el correu s'hi enllaça abans que ell | Només pot passar el primer cop. L'administrador ho desfà, i li demana que mostri el telèfon |
+| Un soci amaga el número i no el sap mostrar | La cooperativa l'ajuda. Abans del #28 s'ha de comprovar com es fa |
 | Algú roba el WhatsApp de l'administrador i veu totes les fitxes | L'acceptam per ara. Queda escrit per tornar-ho a mirar abans de portar-hi doblers |
 | Una fitxa té el mòbil i el correu d'una altra persona | El botó d'entrar diu l'àlies del soci |
 | Només en Pere pot fer enllaços d'emergència | L'acceptam: els socis esperaran |
@@ -227,7 +223,7 @@ En Pere encara ho ha d'aprovar:
 
 1. Els temps i els límits de la taula «Límits».
 2. Repetir el primer cop si un telèfon conegut arriba amb un identificador nou.
-3. El correu només enllaça fitxes que encara no tenen cap WhatsApp.
+3. Qui amaga el número l'ha de mostrar el primer cop.
 4. Una sola resposta per a un desconegut i per a un soci que no pot entrar.
 5. El botó d'entrar diu l'àlies.
 6. Les seccions i el seu rol es deixen per a les previsions.
@@ -285,7 +281,7 @@ Cada tiquet que afegeix taules puja la versió. En obrir un fitxer d'una versió
 |---|---|
 | `socis` | La fitxa, l'identificador de WhatsApp i quan el soci va confirmar les dades |
 | `rols` | Quins rols té cada soci |
-| `codis` | L'empremta de cada codi, de quin WhatsApp és, de quin soci (buit si el correu no el tenim), quan caduca i els errors. També els que s'han demanat amb un correu que no tenim, per poder comptar el límit |
+| `codis` | L'empremta de cada codi, de quin WhatsApp és, de quin soci, quan caduca i els errors. |
 | `enllacos` | L'empremta, el soci, quan caduca i si s'ha gastat |
 | `sessions` | L'empremta, el soci i quan caduca |
 | `registre` | Hi guanya el número de qui ho fa i el soci afectat. Cada operació diu què s'hi desa: les de soci i de dades, només els noms dels camps; `soci.rols`, els rols donats i llevats; `any.obre`, els valors, com ara |
@@ -306,7 +302,7 @@ enllac_emergencia(qui, soci) -> enllac
 - Un codi equivocat és un **resultat**, no un error. El magatzem desfà els canvis quan una operació acaba en error, i el comptador d'intents no pujaria mai.
 - Els enllaços i les sessions són 32 bytes a l'atzar. Només se'n desa l'empremta (SHA-256).
 - Del codi de sis xifres també se'n desa l'empremta, però és fàcil de desfer. El que el protegeix són els 10 minuts i els cinc intents.
-- Els missatges s'envien després de desar. Si el correu falla i el soci s'ha reconegut pel telèfon, el xat ho diu, i aquell codi no compta. Si ha escrit el correu, rep el text de sempre, per no dir si el tenim.
+- Els missatges s'envien després de desar. Si el correu falla i el soci s'ha reconegut pel telèfon, el xat ho diu, i aquell codi no compta.
 - Meta pot enviar el mateix missatge dues vegades. El #28 ha de descartar els repetits abans de cridar `rep_missatge`.
 - El port del magatzem per a `Acces` només deixa fer el que diu «L'entrada va abans del catàleg».
 
@@ -335,11 +331,10 @@ enllac_emergencia(qui, soci) -> enllac
 | Cada rol | Algú veu o canvia el que les taules de «La fitxa» i «Les dades personals» no li permeten |
 | Primer cop | Amb els mòbils canviats, entra algú |
 | Número reaprofitat | Un identificador nou amb un telèfon conegut entra sense codi |
-| Desconegut | Algú demana codis amb el correu d'un soci, i el soci ja no hi pot entrar |
 | Límits | El sisè intent o un codi caducat valen |
 | Enllaç | Serveix dos cops, o obrir-lo el gasta |
 | Una altra web | Pot fer entrar algú amb un enllaç que no és seu. El botó també s'ha de provar en un navegador de veres |
-| Correu d'un altre | Un WhatsApp nou s'enllaça pel correu amb una fitxa que ja en té un |
+| Número amagat | Un WhatsApp nou s'enllaça amb una fitxa sense dur el telèfon |
 | Desfer l'enllaç | En algun dels tres casos queda una sessió, un codi o un enllaç viu |
 | Confirmar | Es veu cap altra pàgina abans de confirmar les dades |
 | A l'instant | Un soci de baixa veu cap pàgina més |
