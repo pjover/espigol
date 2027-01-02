@@ -4,7 +4,7 @@
 
 **Com es fa servir:** copia aquest text **fora d'aquest repositori**, emplena-hi els espais `[…]` i imprimeix-lo. El full ple no ha de ser mai aquí: aquest repositori és públic.
 
-**Les claus** les fa `espigol copia claus`. Les ensenya per pantalla i no les desa enlloc. S'ha d'executar a l'ordinador de qui tendrà la clau, en una finestra de terminal normal. **Mai a la màquina, ni dins el xat amb un agent:** el que surt allà queda desat. La que obre va al gestor de contrasenyes i al full. La que tanca, a un fitxer de la màquina.
+**Les claus** les fa `espigol copia claus`. Desa la que tanca al fitxer `clau-que-tanca.txt`, i ensenya la que obre per pantalla, sense desar-la enlloc. S'ha d'executar a l'ordinador de qui tendrà la clau, en una finestra de terminal normal. **Mai a la màquina, ni dins el xat amb un agent:** el que surt allà queda desat. La que obre va al gestor de contrasenyes i al full. El fitxer de la que tanca va a la màquina.
 
 **Abans de tancar el sobre, prova'l:** segueix la pàgina 2 sencera, amb una còpia de dades inventades, i **escriu la clau a mà des del paper**. Així se sap que està ben impresa.
 

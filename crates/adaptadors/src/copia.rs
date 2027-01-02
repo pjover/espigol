@@ -71,20 +71,22 @@ pub struct Recuperada {
     pub avisos: Vec<String>,
 }
 
-/// Les dues claus de les còpies. Qui té la que obre ho pot llegir tot: per això
-/// no es pot escriure amb `{:?}`.
-pub struct Claus {
-    pub tanca: String,
-    pub obre: String,
-}
-
-/// Fa dues claus noves. No les desa enlloc.
-pub fn claus_noves() -> Claus {
-    let obre = pq::Identity::generate();
-    Claus {
-        tanca: obre.to_public().to_string(),
-        obre: obre.to_string().expose_secret().to_owned(),
+/// Fa dues claus noves. Desa la que tanca a `fitxer`, que no hi ha de ser, i
+/// torna la que obre, que no es desa enlloc.
+pub fn claus_noves(fitxer: &Path) -> Result<String, Error> {
+    if fitxer.symlink_metadata().is_ok() {
+        return Err(Error::Regla(format!(
+            "el fitxer {} ja existeix, i podria ser la clau d'ara. Tria'n un altre",
+            fitxer.display()
+        )));
     }
+    let obre = pq::Identity::generate();
+    let no_desa = |e| Error::Intern(format!("no puc desar la clau: {e}"));
+    let mut sortida = File::create_new(fitxer).map_err(no_desa)?;
+    writeln!(sortida, "{}", obre.to_public())
+        .and_then(|()| sortida.sync_all())
+        .map_err(no_desa)?;
+    Ok(obre.to_string().expose_secret().to_owned())
 }
 
 /// Un fitxer o una carpeta a mitges, que s'esborra si no s'arriba al final.

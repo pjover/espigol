@@ -50,7 +50,9 @@ pub enum Accio {
         clau: PathBuf,
     },
     /// Tampoc no necessita dades: es fa a l'ordinador de qui tendrà la clau.
-    FesClaus,
+    FesClaus {
+        fitxer: PathBuf,
+    },
     RecuperaCopia {
         fitxer: PathBuf,
         carpeta: PathBuf,
@@ -90,7 +92,9 @@ pub fn llegeix(arguments: impl IntoIterator<Item = OsString>) -> Result<Ordre, E
         Some((grup, sub)) => {
             let (accio, valors) = sub.subcommand().expect("clap obliga a posar-la");
             let de_copies = match (grup, accio) {
-                ("copia", "claus") => Some(Accio::FesClaus),
+                ("copia", "claus") => Some(Accio::FesClaus {
+                    fitxer: ruta(valors, "a"),
+                }),
                 ("copia", "fes") => Some(Accio::FesCopia {
                     carpeta: ruta(valors, "a"),
                     clau: ruta(valors, "clau"),
@@ -129,7 +133,7 @@ pub fn llegeix(arguments: impl IntoIterator<Item = OsString>) -> Result<Ordre, E
 /// Hi afegeix el que es pot dir a totes les ordres.
 fn acaba(m: &ArgMatches, accio: Accio) -> Result<Ordre, Error> {
     let dades = m.get_one::<PathBuf>("dades").cloned();
-    if dades.is_none() && !matches!(accio, Accio::RecuperaCopia { .. } | Accio::FesClaus) {
+    if dades.is_none() && !matches!(accio, Accio::RecuperaCopia { .. } | Accio::FesClaus { .. }) {
         return Err(Error::DadesIncorrectes(
             "falta dir on són les dades: posa --dades FITXER o la variable ESPIGOL_DADES".into(),
         ));
@@ -193,7 +197,16 @@ fn ordres_de_copies() -> Command {
     grup("copia")
         .subcommand(
             Command::new("claus")
-                .about("Fa les dues claus de les còpies i les ensenya. No les desa enlloc"),
+                .about("Fa les dues claus de les còpies. Desa la que tanca, i ensenya la que obre")
+                .arg(
+                    ruta(
+                        "a",
+                        "FITXER",
+                        "On es desa la clau que tanca. No hi ha de ser",
+                    )
+                    .required(false)
+                    .default_value("clau-que-tanca.txt"),
+                ),
         )
         .subcommand(
             Command::new("fes")

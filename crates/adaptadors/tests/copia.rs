@@ -404,11 +404,16 @@ fn un_paquet_amb_coses_estranyes_no_s_obre() {
 #[test]
 fn les_claus_noves_serveixen_per_tancar_i_per_obrir() {
     let m = Maquina::plena("claus-noves");
-    let claus = claus_noves();
-    fs::write(m.carpeta.join("tanca.txt"), &claus.tanca).unwrap();
+    let tanca = m.carpeta.join("tanca.txt");
+    let vella = fs::read(&tanca).unwrap();
+    assert!(claus_noves(&tanca).is_err());
+    assert_eq!(fs::read(&tanca).unwrap(), vella, "no n'ha de trepitjar cap");
+
+    fs::remove_file(&tanca).unwrap();
+    let obre = claus_noves(&tanca).unwrap();
     let feta = m.fes(ARA).unwrap();
-    recupera(&feta.fitxer, &m.recuperada(), || Ok(claus.obre.clone())).unwrap();
-    assert_ne!(claus_noves().obre, claus.obre);
+    recupera(&feta.fitxer, &m.recuperada(), || Ok(obre.clone())).unwrap();
+    assert_ne!(claus_noves(&m.carpeta.join("altra.txt")).unwrap(), obre);
 }
 
 /// El paquet i la clau de `tests/eina-oficial` són inventats, i s'han fet amb

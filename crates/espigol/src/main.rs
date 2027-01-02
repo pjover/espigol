@@ -26,10 +26,7 @@ fn executa() -> Result<(), Box<dyn Error>> {
     // Aquestes tres van primer: no poden obrir les dades com les altres.
     match &ordre.accio {
         Accio::FesCopia { carpeta, clau } => return fes_copia(&dades, carpeta, clau),
-        Accio::FesClaus => {
-            ensenya_claus();
-            return Ok(());
-        }
+        Accio::FesClaus { fitxer } => return fes_claus(fitxer),
         Accio::RecuperaCopia { fitxer, carpeta } => return recupera_copia(fitxer, carpeta),
         _ => {}
     }
@@ -50,7 +47,7 @@ fn executa() -> Result<(), Box<dyn Error>> {
         Accio::Web { port } => motor()?.block_on(web::serveix(cataleg, acces, port))?,
         Accio::Mcp => motor()?.block_on(mcp::serveix(cataleg))?,
         Accio::RepassaCopia { mode } => print!("{}", cli::repassa(&cataleg, &qui()?, mode)?),
-        Accio::FesCopia { .. } | Accio::FesClaus | Accio::RecuperaCopia { .. } => {
+        Accio::FesCopia { .. } | Accio::FesClaus { .. } | Accio::RecuperaCopia { .. } => {
             unreachable!("ja s'han fet")
         }
     }
@@ -75,16 +72,16 @@ fn fes_copia(dades: &Path, carpeta: &Path, clau: &Path) -> Result<(), Box<dyn Er
     Ok(())
 }
 
-fn ensenya_claus() {
-    let claus = copia::claus_noves();
+fn fes_claus(fitxer: &Path) -> Result<(), Box<dyn Error>> {
+    let obre = copia::claus_noves(fitxer)?;
     println!("CLAU QUE OBRE. És secreta: qui la té pot llegir totes les còpies.");
     println!("Desa-la al gestor de contrasenyes, i imprimeix-la per al sobre.");
     println!("No la posis mai a la màquina ni l'enviïs a ningú.\n");
-    println!("{}\n", claus.obre);
-    println!("CLAU QUE TANCA. No és secreta: serveix per fer còpies, i no per llegir-les.");
-    println!("Posa-la dins un fitxer de la màquina, tota en una sola línia.\n");
-    println!("{}\n", claus.tanca);
-    println!("No s'han desat enlloc. Quan les tenguis guardades, tanca aquesta finestra.");
+    println!("{obre}\n");
+    println!("No s'ha desat enlloc. Quan la tenguis guardada, tanca aquesta finestra.\n");
+    println!("CLAU QUE TANCA. No és secreta, i és la que ha d'anar a la màquina.");
+    println!("L'he desada a {}", fitxer.display());
+    Ok(())
 }
 
 fn recupera_copia(fitxer: &Path, carpeta: &Path) -> Result<(), Box<dyn Error>> {
