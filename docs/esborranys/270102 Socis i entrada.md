@@ -1,6 +1,6 @@
 # Socis i entrada
 
-Notes de la conversa sobre el tiquet #25. **Encara no és cap disseny:** falten respostes i la crítica dels peixos.
+Notes de la conversa sobre el tiquet #25. **Encara no és cap disseny:** falten respostes.
 
 ## El problema
 
@@ -26,21 +26,29 @@ Ara no hi ha manera de saber qui fa servir la web. Abans d'obrir-la als socis, e
 
 ## El primer cop
 
-Aprovat per en Pere. Es fa el primer cop que un soci hi entra, i cada vegada que l'administrador li canvia el mòbil. Comprova que el mòbil i el correu de la fitxa són de la mateixa persona.
+Aprovat per en Pere, després de la crítica dels peixos. Es fa el primer cop que un soci hi entra, i cada vegada que l'administrador li canvia el mòbil. Comprova que qui té el WhatsApp també té el correu de la fitxa.
 
 1. L'administrador crea la fitxa, amb el mòbil i el correu. Les dades que ja són a la v1 s'hi porten.
 2. L'administrador diu al soci que escrigui «entrar» al número d'Espígol.
-3. El programa reconeix el telèfon i li demana pel WhatsApp que escrigui el seu correu. Li'n mostra un tros: la primera i la darrera lletra del nom, i el que va darrere l'arrova.
-4. Si el que escriu és igual que el de la fitxa, hi envia un enllaç per correu. Si no, no envia res.
-5. L'enllaç demana el mòbil, sense proposar-ne cap i sense dir de qui és la fitxa. Si no coincideix, surt un error i s'ha de tornar a començar.
-6. Si coincideix, el soci veu les seves dades, les corregeix i les confirma.
-7. El programa li diu que ja hi pot entrar escrivint «entrar» al WhatsApp.
+3. Si el missatge duu el telèfon, el programa cerca la fitxa. Si no el duu, demana al soci que escrigui el seu correu i la cerca per allà.
+4. El programa envia un codi al correu de la fitxa.
+5. El soci escriu el codi al mateix xat, i hi rep un enllaç.
+6. L'enllaç li mostra les seves dades. Les corregeix i les confirma, i ja és a dins.
 
 Les altres vegades, «entrar» li envia directament l'enllaç d'un sol ús.
 
-**Proposta:** els enllaços caduquen, i després de cinc errors la fitxa es tanca fins que l'administrador la torna a obrir.
+**Per què un codi i no un enllaç al correu:** té menys passes, no ensenya cap tros del correu i serveix encara que el telèfon no arribi. Un soci pot amagar el número si es posa un nom d'usuari al WhatsApp, i llavors [Meta només envia un codi intern](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids/). Per això, a la fitxa també s'hi desa aquest codi intern, a més del telèfon.
 
-**Exemple:** els mòbils de dos socis estan canviats. El primer escriu «entrar», però el correu que escriu no és el de la fitxa. No s'envia res, i l'administrador rep l'avís.
+**Exemple:** els mòbils de dos socis estan canviats. El primer escriu «entrar», però el codi arriba al correu de l'altre. No hi entra ningú.
+
+**Punt feble:** algú podria enganar el soci perquè li digui el codi. El correu li diu que no el doni a ningú.
+
+**Propostes:**
+
+- El codi i els enllaços caduquen, i un de nou anul·la l'anterior.
+- Obrir l'enllaç només mostra un botó, i el botó és el que el gasta. Alguns programes obren els enllaços tots sols per mirar-los.
+- Després de cinc codis equivocats s'anul·la aquell intent, i no la fitxa.
+- Quan algú escriu un correu, la resposta és la mateixa tant si el tenim com si no.
 
 **Proposta:** si el soci canvia el seu correu, el nou també s'ha de comprovar amb un enllaç abans de donar-lo per bo.
 
@@ -57,6 +65,16 @@ El soci pot corregir les seves dades. El repartiment de qui canvia què és una 
 
 L'adreça no fa falta. La fitxa ha de poder créixer: més endavant s'hi afegiran les finques, els contractes de lloguer amb la cooperativa i altres dades que es necessitin, sense refer el que ja hi hagi.
 
+## El que han trobat els peixos
+
+Propostes, encara per aprovar:
+
+- **Porta d'emergència.** Si el WhatsApp falla, no entra ningú. Una ordre de terminal fa un enllaç d'un sol ús per a un soci, i queda apuntat al registre.
+- **Dades personals.** Els agents no han de veure cap NIF, telèfon ni correu, i el registre de canvis no n'ha de guardar cap còpia. S'ha de fer abans de la primera fitxa.
+- **Qui demana cada cosa.** La web i les operacions han de saber quina persona les fa servir. Ara la web sempre fa d'administrador.
+- **L'entrada va devora el catàleg,** i no a dins: un agent no ha de poder demanar cap enllaç.
+- **La baixa i la pèrdua d'un rol valen a l'instant.**
+
 ## Ordre de la feina
 
 **Proposta:**
@@ -70,4 +88,5 @@ L'adreça no fa falta. La fitxa ha de poder créixer: més endavant s'hi afegira
 
 - Si tots els que hi han d'entrar tenen un correu que miren. Fa falta el primer cop.
 - Amb quin servei s'envien els correus.
-- Què pensen els peixos de tot això.
+- Si un soci es pot canviar el NIF tot sol.
+- Les propostes de més amunt.
