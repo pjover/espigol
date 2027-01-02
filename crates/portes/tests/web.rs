@@ -198,6 +198,8 @@ async fn cada_any_de_la_llista_duu_al_seu_detall_i_enrere_torna_a_la_llista() {
 async fn el_logo_i_l_estil_surten_del_mateix_programa() {
     let (web, _) = web(Rol::Administrador);
     let (_, html) = mira(&web, "/").await;
+    let (_, css) = mira(&web, "/estatics/estil.css").await;
+    let html = html + &css;
     let mut demanats = 0;
     for tros in html.split(['"']).filter(|t| t.starts_with("/estatics/")) {
         let peticio = Request::get(tros).header("host", AQUI);
@@ -209,6 +211,6 @@ async fn el_logo_i_l_estil_surten_del_mateix_programa() {
         assert_eq!(resposta.status(), StatusCode::OK, "{tros}");
         demanats += 1;
     }
-    assert_eq!(demanats, 5);
+    assert_eq!(demanats, 7, "cinc de la pàgina i dues lletres");
     assert!(!html.contains("http://") && !html.contains("https://"));
 }

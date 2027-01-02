@@ -1,4 +1,6 @@
 /* L'estil «camp obert». Els colors i on va cada un són a docs/arquitectura.md. */
+@font-face { font-family: "Alegreya Sans"; font-weight: 400; font-display: swap; src: url("/estatics/AlegreyaSans-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 700; font-display: swap; src: url("/estatics/AlegreyaSans-Bold.ttf") format("truetype"); }
 :root {
   color-scheme: light;
   --morat: #8a5fb0;
@@ -9,7 +11,7 @@
   --linia: #d9cfe3;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--blanc); color: var(--tinta); font: 1.125rem/1.5 "Alegreya Sans", system-ui, sans-serif; }
+body { margin: 0; background: var(--blanc); color: var(--tinta); font: 1.125rem/1.5 "Alegreya Sans", system-ui, sans-serif; font-variant-numeric: lining-nums; }
 .dins { max-width: 40rem; margin: 0 auto; padding: 1rem; }
 header { background: var(--morat); color: var(--blanc); }
 header a { color: inherit; }
@@ -29,4 +31,4 @@ ul.operacions { list-style: none; margin: 0; padding: 0; }
 ul.operacions li { padding: .75rem 0; border-bottom: 1px solid var(--linia); }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: .6rem 0; text-align: left; font-weight: 400; border-bottom: 1px solid var(--linia); }
-td { padding-left: 1rem; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+td { padding-left: 1rem; white-space: nowrap; text-align: right; font-variant-numeric: lining-nums tabular-nums; }

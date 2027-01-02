@@ -110,7 +110,7 @@ El morat és el del logo. L'acompanyen el blanc i un tercer color, el **marès**
 | Verificat, pendent i rebutjat | `#2f6b34`, `#7a5600` i `#a8261f` | Només per als estats, i sempre amb la paraula escrita: el color tot sol no basta |
 
 - **Estil «camp obert»:** a dalt, una franja morada amb el que més importa de la pàgina i el botó principal. La resta, sobre blanc i amb línies fines, sense requadres.
-- **Lletra:** Alegreya Sans.
+- **Lletra:** Alegreya Sans, amb tots els números de la mateixa altura. Els que duu de sèrie tenen uns zeros que pareixen la lletra «o».
 - **Primer el telèfon.** Tot ha de cabre a la pantalla petita, i el que el soci ha de fer surt abans que les llistes.
 
 ## Informes
