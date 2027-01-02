@@ -96,6 +96,23 @@ Les fletxes seguides volen dir «crida». Les de punts, «s'endolla a».
 - **Un canvi de doblers no es confirma al xat,** sinó amb un enllaç a la pàgina ja emplenada. Què ho és, es diu a [producte.md](producte.md#paraules).
 - **WhatsApp fa servir l'API oficial,** amb un número només per al programa. Es comprova que cada avís vengui de Meta i que no sigui repetit.
 
+### Colors i estil
+
+El morat és el del logo. L'acompanyen el blanc i un tercer color, el **marès**, que marca el que es pot fer.
+
+| Color | Codi | On va |
+|---|---|---|
+| Morat | `#8a5fb0` | La franja de dalt, les barres i el logo |
+| Morat fosc | `#6b4391` | Els enllaços |
+| Blanc | `#ffffff` | El fons, i les lletres damunt el morat |
+| Marès | `#e5b53d` | El botó principal, sempre amb lletra fosca. Mai per a lletres sobre blanc: no es llegirien |
+| Tinta | `#2c1d3b` | Les lletres |
+| Verificat, pendent i rebutjat | `#2f6b34`, `#7a5600` i `#a8261f` | Només per als estats, i sempre amb la paraula escrita: el color tot sol no basta |
+
+- **Estil «camp obert»:** a dalt, una franja morada amb el que més importa de la pàgina i el botó principal. La resta, sobre blanc i amb línies fines, sense requadres.
+- **Lletra:** Alegreya Sans.
+- **Primer el telèfon.** Tot ha de cabre a la pantalla petita, i el que el soci ha de fer surt abans que les llistes.
+
 ## Informes
 
 Cada informe es calcula un sol cop, com a **dades**: títols, files i totals. D'aquí en surten el Markdown, la web i el PDF, i per això els números sempre coincideixen.
