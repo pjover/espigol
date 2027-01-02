@@ -3,30 +3,33 @@
 
 use std::collections::BTreeSet;
 
-use espigol_domini::{Import, MalEscrita, Rol, Soci, TAPAT};
+use espigol_domini::{Data, Import, MalEscrita, Rol, Soci, TAPAT};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::camps::llegeix;
 use crate::cataleg::{Apunt, Operacio};
-use crate::{Context, Error, Informe, Permis, Qui, Transaccio};
+use crate::{Context, Error, Informe, Permis, Qui, Transaccio, dades};
+
+/// 30 dies: quant de temps s'avisa que un soci s'ha canviat el NIF.
+const DURA_AVIS_NIF: i64 = 30 * 24 * 60 * 60;
 
 const ADMINISTRADOR: Permis = Permis::Nomes(&[Rol::Administrador]);
 
 /// El nom al codi i el títol de cada camp de la fitxa.
-type NomCamp = (&'static str, &'static str);
-const NOM: NomCamp = ("nom", "Nom");
-const LLINATGES: NomCamp = ("llinatges", "Llinatges");
-const ALIES: NomCamp = ("alies", "Àlies");
-const NIF: NomCamp = ("nif", "NIF");
+pub(crate) type NomCamp = (&'static str, &'static str);
+pub(crate) const NOM: NomCamp = ("nom", "Nom");
+pub(crate) const LLINATGES: NomCamp = ("llinatges", "Llinatges");
+pub(crate) const ALIES: NomCamp = ("alies", "Àlies");
+pub(crate) const NIF: NomCamp = ("nif", "NIF");
 const MOBIL: NomCamp = ("mobil", "Mòbil");
-const CORREU: NomCamp = ("correu", "Correu");
+pub(crate) const CORREU: NomCamp = ("correu", "Correu");
 const TIPUS: NomCamp = ("tipus", "Tipus de soci");
 const ALTA: NomCamp = ("alta", "Data d'alta");
 const APORTACIO: NomCamp = ("aportacio", "Aportació");
 
-fn text(camp: NomCamp, text: &str) -> Result<String, Error> {
+pub(crate) fn text(camp: NomCamp, text: &str) -> Result<String, Error> {
     let net = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if net.is_empty() {
         return Err(mal_escrit(camp, MalEscrita("no pot quedar en blanc")));
@@ -43,7 +46,7 @@ fn mal_escrit((nom, titol): NomCamp, e: MalEscrita) -> Error {
 }
 
 /// Un camp que pot no ser-hi: en blanc vol dir que no hi és.
-fn opcional<T: std::str::FromStr<Err = MalEscrita>>(
+pub(crate) fn opcional<T: std::str::FromStr<Err = MalEscrita>>(
     camp: NomCamp,
     text: &str,
 ) -> Result<Option<T>, Error> {
@@ -62,29 +65,45 @@ fn aportacio(text: &str) -> Result<Option<Import>, Error> {
     Ok(import)
 }
 
-/// Mira que cap altre soci no tengui el mateix àlies, NIF o mòbil. Diu de qui
-/// és, perquè qui ho llegeix és l'administrador.
-fn comprova_unics(socis: &[Soci], soci: &Soci) -> Result<(), Error> {
-    for altre in socis.iter().filter(|s| s.numero != soci.numero) {
-        let repetit = if altre.alies.clau() == soci.alies.clau() {
-            "aquest àlies"
-        } else if soci.nif.is_some() && altre.nif == soci.nif {
-            "aquest NIF"
-        } else if soci.mobil.is_some() && altre.mobil == soci.mobil {
-            "aquest mòbil"
-        } else {
-            continue;
-        };
-        return Err(Error::Regla(format!(
-            "{repetit} ja és del soci {} ({})",
-            altre.numero,
-            altre.alies.text()
-        )));
-    }
-    Ok(())
+/// La dada que no es pot repetir i ja té un altre soci, i quin soci és.
+pub(crate) fn repetida<'a>(socis: &'a [Soci], soci: &Soci) -> Option<(&'static str, &'a Soci)> {
+    socis
+        .iter()
+        .filter(|s| s.numero != soci.numero)
+        .find_map(|altre| {
+            let quina = if altre.alies.clau() == soci.alies.clau() {
+                "aquest àlies"
+            } else if soci.nif.is_some() && altre.nif == soci.nif {
+                "aquest NIF"
+            } else if soci.mobil.is_some() && altre.mobil == soci.mobil {
+                "aquest mòbil"
+            } else {
+                return None;
+            };
+            Some((quina, altre))
+        })
 }
 
-fn carrega(t: &mut dyn Transaccio, numero: u32) -> Result<Soci, Error> {
+/// Diu de qui és la dada repetida, perquè qui ho llegeix és l'administrador.
+fn comprova_unics(socis: &[Soci], soci: &Soci) -> Result<(), Error> {
+    match repetida(socis, soci) {
+        None => Ok(()),
+        Some((quina, altre)) => Err(Error::Regla(format!(
+            "{quina} ja és del soci {} ({})",
+            altre.numero,
+            altre.alies.text()
+        ))),
+    }
+}
+
+/// Desfà l'enllaç entre el soci i el seu WhatsApp, i el treu de la web.
+fn desfes_whatsapp(t: &mut dyn Transaccio, soci: &mut Soci) -> Result<(), Error> {
+    soci.whatsapp = None;
+    soci.confirmat = None;
+    t.desfes_whatsapp(soci.numero)
+}
+
+pub(crate) fn carrega(t: &mut dyn Transaccio, numero: u32) -> Result<Soci, Error> {
     t.socis()?
         .into_iter()
         .find(|s| s.numero == numero)
@@ -92,7 +111,7 @@ fn carrega(t: &mut dyn Transaccio, numero: u32) -> Result<Soci, Error> {
 }
 
 /// Mira que la fitxa que es tenia davant sigui la que hi ha ara.
-fn comprova_versio(soci: &Soci, vista: Option<u32>) -> Result<(), Error> {
+pub(crate) fn comprova_versio(soci: &Soci, vista: Option<u32>) -> Result<(), Error> {
     if vista.is_some_and(|v| v != soci.versio) {
         return Err(Error::Regla(
             "algú ha canviat aquesta fitxa mentre la miraves. Torna enrere, obre-la un altre cop i repassa-la".into(),
@@ -111,7 +130,7 @@ fn titols_de_rols(rols: &BTreeSet<Rol>) -> String {
 
 /// Si les dades personals hi surten o no.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Vista {
+pub(crate) enum Vista {
     Tapada,
     Sencera,
 }
@@ -133,12 +152,14 @@ pub(crate) struct Fitxa {
     aportacio: Option<Import>,
     baixa: Option<String>,
     rols: Vec<&'static str>,
+    /// Si se sap quin és el seu WhatsApp. Quin és, no surt enlloc.
+    whatsapp_comprovat: bool,
     #[serde(skip)]
-    informe: Informe,
+    pub(crate) informe: Informe,
 }
 
 impl Fitxa {
-    fn nova(s: &Soci, vista: Vista) -> Self {
+    pub(crate) fn nova(s: &Soci, vista: Vista) -> Self {
         // L'únic lloc d'on surten les dades personals.
         let personal = |valor: Option<&str>| {
             valor.map(|v| match vista {
@@ -156,6 +177,10 @@ impl Fitxa {
             .fila(NIF.1, o_res(&nif))
             .fila(MOBIL.1, o_res(&mobil))
             .fila(CORREU.1, o_res(&correu))
+            .fila(
+                "WhatsApp comprovat",
+                if s.whatsapp.is_some() { "sí" } else { "no" },
+            )
             .fila(TIPUS.1, s.tipus.titol())
             .fila("Rols", titols_de_rols(&s.rols))
             .fila(ALTA.1, s.alta)
@@ -180,6 +205,7 @@ impl Fitxa {
             aportacio: s.aportacio,
             baixa: s.baixa.map(|d| d.iso()),
             rols: s.rols.iter().map(|r| r.codi()).collect(),
+            whatsapp_comprovat: s.whatsapp.is_some(),
             informe,
         }
     }
@@ -196,7 +222,45 @@ pub(crate) struct Canviada {
 }
 
 impl Canviada {
-    fn apunt(&self) -> Apunt {
+    /// Diu què canvia entre dues versions d'una fitxa.
+    pub(crate) fn entre(vell: &Soci, nou: &Soci) -> Self {
+        let canvis: Vec<NomCamp> = [
+            (vell.nom != nou.nom, NOM),
+            (vell.llinatges != nou.llinatges, LLINATGES),
+            (vell.alies != nou.alies, ALIES),
+            (vell.nif != nou.nif, NIF),
+            (vell.mobil != nou.mobil, MOBIL),
+            (vell.correu != nou.correu, CORREU),
+            (vell.tipus != nou.tipus, TIPUS),
+            (vell.alta != nou.alta, ALTA),
+            (vell.aportacio != nou.aportacio, APORTACIO),
+        ]
+        .into_iter()
+        .filter_map(|(canvia, camp)| canvia.then_some(camp))
+        .collect();
+
+        let titols: Vec<_> = canvis.iter().map(|(_, titol)| *titol).collect();
+        let quins = if titols.is_empty() {
+            "res".to_owned()
+        } else {
+            titols.join(", ")
+        };
+        let fitxa = Fitxa::nova(nou, Vista::Tapada);
+        let mut informe = Informe::nou(fitxa.informe.titol.clone()).fila("Canvia", quins);
+        informe.files.extend(fitxa.informe.files.iter().cloned());
+        let camps: Vec<_> = canvis.iter().map(|(nom, _)| *nom).collect();
+        Self {
+            fitxa,
+            apunt: json!({ "camps": camps }),
+            informe,
+        }
+    }
+
+    pub(crate) fn informe(&self) -> Informe {
+        self.informe.clone()
+    }
+
+    pub(crate) fn apunt(&self) -> Apunt {
         Apunt {
             soci: Some((self.fitxa.soci, self.fitxa.alies.clone())),
             entrada: self.apunt.clone(),
@@ -274,6 +338,8 @@ impl Operacio for Crea {
             } else {
                 BTreeSet::new()
             },
+            whatsapp: None,
+            confirmat: None,
         };
         comprova_unics(&socis, &soci)?;
         t.crea_soci(&soci)?;
@@ -388,37 +454,11 @@ impl Operacio for Canvia {
             nou.aportacio = aportacio(t)?;
         }
         comprova_unics(&socis, &nou)?;
-        let canvis: Vec<NomCamp> = [
-            (vell.nom != nou.nom, NOM),
-            (vell.llinatges != nou.llinatges, LLINATGES),
-            (vell.alies != nou.alies, ALIES),
-            (vell.nif != nou.nif, NIF),
-            (vell.mobil != nou.mobil, MOBIL),
-            (vell.correu != nou.correu, CORREU),
-            (vell.tipus != nou.tipus, TIPUS),
-            (vell.alta != nou.alta, ALTA),
-            (vell.aportacio != nou.aportacio, APORTACIO),
-        ]
-        .into_iter()
-        .filter_map(|(canvia, camp)| canvia.then_some(camp))
-        .collect();
+        if vell.mobil != nou.mobil {
+            desfes_whatsapp(t, &mut nou)?;
+        }
         desa(t, &mut nou)?;
-
-        let titols: Vec<_> = canvis.iter().map(|(_, titol)| *titol).collect();
-        let quins = if titols.is_empty() {
-            "res".to_owned()
-        } else {
-            titols.join(", ")
-        };
-        let fitxa = Fitxa::nova(&nou, Vista::Tapada);
-        let mut informe = Informe::nou(fitxa.informe.titol.clone()).fila("Canvia", quins);
-        informe.files.extend(fitxa.informe.files.iter().cloned());
-        let camps: Vec<_> = canvis.iter().map(|(nom, _)| *nom).collect();
-        Ok(Canviada {
-            fitxa,
-            apunt: json!({ "camps": camps }),
-            informe,
-        })
+        Ok(Canviada::entre(&vell, &nou))
     }
 
     fn informe(sortida: &Canviada) -> Informe {
@@ -430,7 +470,7 @@ impl Operacio for Canvia {
     }
 }
 
-fn desa(t: &mut dyn Transaccio, soci: &mut Soci) -> Result<(), Error> {
+pub(crate) fn desa(t: &mut dyn Transaccio, soci: &mut Soci) -> Result<(), Error> {
     soci.versio += 1;
     t.desa_soci(soci)
 }
@@ -523,6 +563,7 @@ impl Operacio for Baixa {
             )));
         }
         soci.baixa = Some(llegeix(("data", "Data de la baixa"), &e.data)?);
+        desfes_whatsapp(t, &mut soci)?;
         desa(t, &mut soci)?;
         let fitxa = Fitxa::nova(&soci, Vista::Tapada);
         Ok(Canviada {
@@ -619,6 +660,8 @@ pub(crate) struct SociDeLaLlista {
     nom: String,
     baixa: bool,
     correu_repetit: bool,
+    /// Quan es va canviar ell mateix el NIF, si fa menys de 30 dies.
+    nif_canviat: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -639,8 +682,9 @@ impl Operacio for Llista {
     const ESCRIU: bool = false;
     const PER_A_AGENTS: bool = false;
 
-    fn executa(_: &Context, t: &mut dyn Transaccio, _: EntradaLlista) -> Result<Socis, Error> {
+    fn executa(c: &Context, t: &mut dyn Transaccio, _: EntradaLlista) -> Result<Socis, Error> {
         let socis = t.socis()?;
+        let nifs = t.darrers_canvis(dades::Canvia::NOM, NIF.0, c.ara - DURA_AVIS_NIF)?;
         let repetit = |s: &Soci| {
             s.correu.is_some()
                 && socis
@@ -656,6 +700,9 @@ impl Operacio for Llista {
                     nom: format!("{} {}", s.nom, s.llinatges),
                     baixa: s.baixa.is_some(),
                     correu_repetit: repetit(s),
+                    nif_canviat: nifs
+                        .get(&s.numero)
+                        .map(|quan| Data::de_segons(*quan).to_string()),
                 })
                 .collect(),
         })
@@ -672,6 +719,9 @@ impl Operacio for Llista {
                 }
                 if s.correu_repetit {
                     concepte += " · té el mateix correu que un altre";
+                }
+                if let Some(quan) = &s.nif_canviat {
+                    concepte += &format!(" · es va canviar el NIF el {quan}");
                 }
                 informe
                     .fila(concepte, format!("{} · {}", s.soci, s.alies))

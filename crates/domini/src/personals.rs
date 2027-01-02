@@ -59,6 +59,10 @@ dada_personal! {
     /// Una adreça de correu.
     Correu
 }
+dada_personal! {
+    /// El codi que Meta posa a cada persona. No s'ensenya mai enlloc.
+    IdentificadorWhatsApp
+}
 
 fn nomes_xifres(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
@@ -162,6 +166,19 @@ impl FromStr for Telefon {
             Err(MalEscrita(
                 "han de ser nou xifres, o el prefix del país amb + i el número",
             ))
+        }
+    }
+}
+
+impl FromStr for IdentificadorWhatsApp {
+    type Err = MalEscrita;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let dolent = |c: char| c.is_whitespace() || c.is_control();
+        if text.is_empty() || text.len() > 256 || text.contains(dolent) {
+            Err(MalEscrita("no és un identificador de WhatsApp"))
+        } else {
+            Ok(Self(text.to_owned()))
         }
     }
 }

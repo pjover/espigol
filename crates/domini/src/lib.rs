@@ -9,5 +9,5 @@ mod soci;
 pub use any::{Any, AnyDolent, Limits};
 pub use data::Data;
 pub use import::Import;
-pub use personals::{Correu, MalEscrita, Nif, TAPAT, Telefon};
+pub use personals::{Correu, IdentificadorWhatsApp, MalEscrita, Nif, TAPAT, Telefon};
 pub use soci::{Alies, Rol, Soci, TipusSoci};

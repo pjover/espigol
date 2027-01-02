@@ -1,21 +1,22 @@
 //! La web: pàgines HTML fetes damunt el catàleg.
 //!
-//! Encara no hi ha entrada d'usuaris. Per això només escolta en aquest
-//! ordinador, i qui l'engega és qui hi fa les coses, com a administrador.
+//! Qui és cadascú surt de la seva sessió, que es mira a cada petició. Només
+//! escolta en aquest ordinador.
 
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
 use std::sync::Arc;
 
 use askama::Template;
-use axum::Router;
 use axum::extract::{Form, Path, Query, Request, State};
-use axum::http::{HeaderMap, Method, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::middleware::{self, Next};
-use axum::response::{Html, IntoResponse, Response};
-use axum::routing::get;
+use axum::response::{Html, IntoResponse, Redirect, Response};
+use axum::routing::{get, post};
+use axum::{Extension, Router};
 use espigol_operacions::{
-    Camp, Cataleg, Definicio, Error, Informe, Mode, Porta, Qui, Resposta, TipusCamp, TipusSoci,
+    Acces, Camp, Cataleg, Definicio, Error, Fila, Identitat, Informe, Mode, Porta, Qui, Resposta,
+    TipusCamp, TipusSoci,
 };
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
@@ -27,6 +28,8 @@ pub enum Pagina {
     Formulari,
     /// El mateix, però s'emplena amb la fitxa del soci que s'ha triat.
     Fitxa,
+    /// S'emplena amb les dades de qui la mira, i es desa amb un sol botó.
+    MevesDades,
 }
 
 /// La pàgina de cada operació. Una operació que no hi sigui no surt a la web, i
@@ -35,6 +38,8 @@ pub const PAGINES: &[(&str, Pagina)] = &[
     ("any.obre", Pagina::Formulari),
     ("any.mostra", Pagina::Formulari),
     ("any.llista", Pagina::Formulari),
+    ("dades.canvia", Pagina::MevesDades),
+    ("dades.mostra", Pagina::Formulari),
     ("soci.crea", Pagina::Formulari),
     ("soci.llista", Pagina::Formulari),
     ("soci.mostra", Pagina::Formulari),
@@ -56,26 +61,46 @@ const VERSIO: &str = "versio";
 
 type Valors = HashMap<String, String>;
 
+/// On va qui ha entrat i encara no ha repassat les seves dades.
+const LES_MEVES_DADES: &str = "/operacio/dades.canvia";
+const SURT: &str = "/surt";
+const GALETA: &str = "espigol_sessio";
+
+/// El que té la web quan encara no se sap qui hi ha.
+#[derive(Clone)]
+struct Porteria {
+    cataleg: Arc<Cataleg>,
+    acces: Arc<Acces>,
+}
+
+/// El que té una pàgina quan ja se sap qui la demana. El fa `demana_sessio`.
 #[derive(Clone)]
 struct Estat {
     cataleg: Arc<Cataleg>,
     qui: Qui,
+    falta_confirmar: bool,
 }
 
-pub async fn serveix(cataleg: Arc<Cataleg>, qui: Qui, port: u16) -> std::io::Result<()> {
+pub async fn serveix(cataleg: Arc<Cataleg>, acces: Arc<Acces>, port: u16) -> std::io::Result<()> {
     let oient = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?;
     println!("La web és a http://{}", oient.local_addr()?);
     println!("Per aturar-la, pitja Ctrl+C.");
-    axum::serve(oient, rutes(cataleg, qui)).await
+    axum::serve(oient, rutes(cataleg, acces)).await
 }
 
-pub fn rutes(cataleg: Arc<Cataleg>, qui: Qui) -> Router {
+pub fn rutes(cataleg: Arc<Cataleg>, acces: Arc<Acces>) -> Router {
+    let porteria = Porteria { cataleg, acces };
+    let amb_sessio = middleware::from_fn_with_state(porteria.clone(), demana_sessio);
     Router::new()
         .route("/", get(inici))
         .route("/operacio/{nom}", get(consulta).post(envia))
+        .route_layer(amb_sessio)
+        // A partir d'aquí, sense haver entrat.
+        .route(SURT, post(surt))
+        .route("/entra/{secret}", get(mira_enllac).post(entra))
         .merge(crate::estatics::rutes())
         .layer(middleware::from_fn(nomes_des_d_aqui))
-        .with_state(Estat { cataleg, qui })
+        .with_state(porteria)
 }
 
 /// Una altra web oberta al mateix navegador no ha de poder fer peticions en nom
@@ -103,19 +128,175 @@ fn ve_d_aqui(metode: &Method, capcaleres: &HeaderMap) -> bool {
     }
 }
 
-async fn inici(State(estat): State<Estat>) -> Response {
+/// Crida `Acces` en un fil a part, com es fa amb el catàleg.
+async fn a_la_porteria<T: Send + 'static>(
+    porteria: &Porteria,
+    feina: impl FnOnce(&Acces) -> Result<T, Error> + Send + 'static,
+) -> Result<T, Error> {
+    let acces = porteria.acces.clone();
+    tokio::task::spawn_blocking(move || feina(&acces))
+        .await
+        .map_err(|e| Error::Intern(e.to_string()))?
+}
+
+/// Mira de qui és la sessió, i només deixa passar qui toca.
+async fn demana_sessio(
+    State(porteria): State<Porteria>,
+    mut peticio: Request,
+    seguent: Next,
+) -> Response {
+    let identitat = match sessio(peticio.headers()) {
+        None => Ok(Identitat::Ningu),
+        Some(secret) => a_la_porteria(&porteria, move |a| a.qui_es(&secret)).await,
+    };
+    let (qui, falta_confirmar) = match identitat {
+        Err(e) => return pagina_d_error(&e),
+        Ok(Identitat::Ningu) => return no_ha_entrat(),
+        Ok(Identitat::FaltaConfirmar(qui)) => (qui, true),
+        Ok(Identitat::Dins(qui)) => (qui, false),
+    };
+    if falta_confirmar && peticio.uri().path() != LES_MEVES_DADES {
+        return Redirect::to(LES_MEVES_DADES).into_response();
+    }
+    peticio.extensions_mut().insert(Estat {
+        cataleg: porteria.cataleg,
+        qui,
+        falta_confirmar,
+    });
+    seguent.run(peticio).await
+}
+
+/// El secret de la sessió, si el navegador en duu cap.
+fn sessio(capcaleres: &HeaderMap) -> Option<String> {
+    capcaleres
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .filter_map(|galeta| galeta.trim().split_once('='))
+        .find(|(nom, _)| *nom == GALETA)
+        .map(|(_, valor)| valor.to_owned())
+}
+
+fn galeta(acces: &Acces, secret: &str, segons: i64) -> String {
+    let segura = if acces.es_https() { "; Secure" } else { "" };
+    format!("{GALETA}={secret}; Path=/; Max-Age={segons}; HttpOnly; SameSite=Lax{segura}")
+}
+
+fn no_ha_entrat() -> Response {
+    pinta(
+        StatusCode::UNAUTHORIZED,
+        &Entrada {
+            titol: "Has d'entrar",
+            text: "Escriu «entrar» al WhatsApp d'Espígol, i t'enviarà un enllaç.",
+            alies: None,
+        },
+    )
+}
+
+/// Obrir l'enllaç no el gasta: només ensenya un botó amb l'àlies. Hi ha
+/// programes que obren els enllaços tots sols per mirar-los.
+async fn mira_enllac(State(porteria): State<Porteria>, Path(secret): Path<String>) -> Response {
+    let resposta = match a_la_porteria(&porteria, move |a| a.obre_enllac(&secret)).await {
+        Ok(Some(alies)) => pinta(
+            StatusCode::OK,
+            &Entrada {
+                titol: "Entra a Espígol",
+                text: "Si aquest no ets tu, no hi entris i avisa la cooperativa.",
+                alies: Some(alies),
+            },
+        ),
+        Ok(None) => enllac_que_no_val(),
+        Err(e) => pagina_d_error(&e),
+    };
+    sense_dir_d_on_ve(resposta)
+}
+
+async fn entra(State(porteria): State<Porteria>, Path(secret): Path<String>) -> Response {
+    let resposta = match a_la_porteria(&porteria, move |a| a.entra(&secret)).await {
+        Ok(Some(nova)) => {
+            let galeta = galeta(&porteria.acces, &nova, porteria.acces.dura_sessio());
+            ([(header::SET_COOKIE, galeta)], Redirect::to("/")).into_response()
+        }
+        Ok(None) => enllac_que_no_val(),
+        Err(e) => pagina_d_error(&e),
+    };
+    sense_dir_d_on_ve(resposta)
+}
+
+fn enllac_que_no_val() -> Response {
+    pinta(
+        StatusCode::GONE,
+        &Entrada {
+            titol: "Aquest enllaç ja no val",
+            text: "Per tenir-ne un de nou, escriu «entrar» al WhatsApp d'Espígol.",
+            alies: None,
+        },
+    )
+}
+
+/// L'adreça duu el secret, i no s'ha de dir a cap altra web. No pot ser
+/// `no-referrer`: el navegador enviaria `Origin: null` i el botó no aniria.
+fn sense_dir_d_on_ve(mut resposta: Response) -> Response {
+    resposta.headers_mut().insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("same-origin"),
+    );
+    resposta
+}
+
+async fn surt(State(porteria): State<Porteria>, capcaleres: HeaderMap) -> Response {
+    if let Some(secret) = sessio(&capcaleres)
+        && let Err(e) = a_la_porteria(&porteria, move |a| a.surt(&secret)).await
+    {
+        return pagina_d_error(&e);
+    }
+    let buida = galeta(&porteria.acces, "", 0);
+    ([(header::SET_COOKIE, buida)], Redirect::to("/")).into_response()
+}
+
+async fn inici(Extension(estat): Extension<Estat>) -> Response {
     let operacions = estat
         .cataleg
         .definicions_per_a(&estat.qui)
         .filter(|d| te_pagina(d.nom))
         .collect();
-    pinta(StatusCode::OK, &Inici { operacions })
+    let nifs = match nifs_canviats(&estat).await {
+        Ok(nifs) => nifs,
+        Err(e) => return pagina_d_error(&e),
+    };
+    let pagina = Inici {
+        operacions,
+        alies: estat.qui.nom(),
+        nifs,
+        surt: SURT,
+    };
+    pinta(StatusCode::OK, &pagina)
+}
+
+/// Els socis que fa poc que s'han canviat el NIF: el número, l'àlies i quan.
+/// Només surt a qui pot veure la llista de socis.
+async fn nifs_canviats(estat: &Estat) -> Result<Vec<(String, String, String)>, Error> {
+    if !estat.cataleg.definicio("soci.llista")?.deixa(&estat.qui) {
+        return Ok(Vec::new());
+    }
+    let llista = crida(estat, "soci.llista", json!({}), Mode::Simula).await?;
+    let socis = llista.dades["socis"].as_array();
+    Ok(socis
+        .into_iter()
+        .flatten()
+        .filter_map(|s| {
+            let quan = s["nif_canviat"].as_str()?;
+            let alies = s["alies"].as_str()?;
+            Some((s["soci"].to_string(), alies.to_owned(), quan.to_owned()))
+        })
+        .collect())
 }
 
 /// Ensenya el formulari. Si l'operació només consulta i ja hi ha dades a
 /// l'adreça, també el resultat: així es pot guardar com a enllaç.
 async fn consulta(
-    State(estat): State<Estat>,
+    Extension(estat): Extension<Estat>,
     Path(nom): Path<String>,
     Query(mut valors): Query<Valors>,
 ) -> Response {
@@ -129,8 +310,14 @@ async fn consulta(
         // Aquí, de l'adreça només interessa de qui és la fitxa.
         valors.retain(|nom, _| nom == SOCI || nom == DES_DE);
         if valors.contains_key(SOCI)
-            && let Err(e) = emplena(&estat, &mut valors).await
+            && let Err(e) = emplena(&estat, "soci.mostra", &mut valors).await
         {
+            return pagina_d_error(&e);
+        }
+    }
+    if pagina(definicio.nom) == Some(Pagina::MevesDades) {
+        valors.clear();
+        if let Err(e) = emplena(&estat, "dades.mostra", &mut valors).await {
             return pagina_d_error(&e);
         }
     }
@@ -145,7 +332,7 @@ async fn consulta(
 
 /// Simula un canvi, o el desa si ja s'ha confirmat.
 async fn envia(
-    State(estat): State<Estat>,
+    Extension(estat): Extension<Estat>,
     Path(nom): Path<String>,
     Form(valors): Form<Valors>,
 ) -> Response {
@@ -154,10 +341,17 @@ async fn envia(
         Err(e) => return pagina_d_error(&e),
     };
     // Sense haver carregat la fitxa, un camp en blanc esborraria la dada.
-    if pagina(definicio.nom) == Some(Pagina::Fitxa) && !te_valor(&valors, VERSIO) {
-        return pagina_d_error(&Error::Regla("primer has de triar el soci".into()));
+    let pagina = pagina(definicio.nom);
+    if pagina != Some(Pagina::Formulari) && !te_valor(&valors, VERSIO) {
+        let text = if pagina == Some(Pagina::Fitxa) {
+            "primer has de triar el soci"
+        } else {
+            "torna a obrir «Les meves dades» i repassa-les"
+        };
+        return pagina_d_error(&Error::Regla(text.into()));
     }
-    let mode = if valors.contains_key(CONFIRMA) {
+    let directe = pagina == Some(Pagina::MevesDades);
+    let mode = if directe || valors.contains_key(CONFIRMA) {
         Mode::Desa
     } else {
         Mode::Simula
@@ -178,9 +372,9 @@ fn te_valor(valors: &Valors, nom: &str) -> bool {
     valors.get(nom).is_some_and(|v| !v.trim().is_empty())
 }
 
-/// Posa al formulari les dades del soci triat.
-async fn emplena(estat: &Estat, valors: &mut Valors) -> Result<(), Error> {
-    let mostra = estat.cataleg.definicio("soci.mostra")?;
+/// Posa al formulari una fitxa: la del soci triat, o la de qui la mira.
+async fn emplena(estat: &Estat, mostra: &'static str, valors: &mut Valors) -> Result<(), Error> {
+    let mostra = estat.cataleg.definicio(mostra)?;
     let fitxa = demana(estat, mostra, valors, Mode::Simula).await?;
     for (nom, valor) in fitxa.dades.as_object().into_iter().flatten() {
         let text = match valor {
@@ -289,7 +483,7 @@ async fn formulari(
             valor: valors.get(&camp.nom).map_or("", String::as_str),
             // Un cop carregada la fitxa, el soci ja no es pot canviar: s'hi
             // desarien les dades d'un altre.
-            amagat: es_fitxa && (camp.nom == VERSIO || (camp.nom == SOCI && !tria_soci)),
+            amagat: camp.nom == VERSIO || (es_fitxa && camp.nom == SOCI && !tria_soci),
             desactivat: tria_soci && camp.nom != SOCI,
         });
     }
@@ -321,8 +515,28 @@ async fn formulari(
     } else {
         "/".to_owned()
     };
+    let meves_dades = pagina(definicio.nom) == Some(Pagina::MevesDades);
+    // El que té apuntat la cooperativa i el soci no es pot canviar tot sol.
+    let nomes_es_mira = if meves_dades && !acabat {
+        match crida(estat, "dades.mostra", json!({}), Mode::Simula).await {
+            Ok(fitxa) => fitxa
+                .informe
+                .files
+                .into_iter()
+                .filter(|f| !definicio.camps.iter().any(|c| c.titol == f.concepte))
+                .collect(),
+            Err(e) => return pagina_d_error(&e),
+        }
+    } else {
+        Vec::new()
+    };
     let pagina = Formulari {
         definicio,
+        meves_dades,
+        nomes_es_mira,
+        // Fins que no les confirma, no pot anar enlloc més.
+        pot_tornar: desat || !estat.falta_confirmar,
+        surt: SURT,
         camps,
         tria_soci,
         accions,
@@ -444,12 +658,31 @@ impl CampAmbValor<'_> {
 #[template(path = "inici.html")]
 struct Inici<'a> {
     operacions: Vec<&'a Definicio>,
+    /// De qui és la sessió.
+    alies: &'a str,
+    nifs: Vec<(String, String, String)>,
+    surt: &'static str,
+}
+
+/// La pàgina de qui encara no ha entrat.
+#[derive(Template)]
+#[template(path = "entrada.html")]
+struct Entrada {
+    titol: &'static str,
+    text: &'static str,
+    /// Si pot entrar, amb quin àlies.
+    alies: Option<String>,
 }
 
 #[derive(Template)]
 #[template(path = "formulari.html")]
 struct Formulari<'a> {
     definicio: &'a Definicio,
+    meves_dades: bool,
+    /// Les dades que surten però no es poden canviar aquí.
+    nomes_es_mira: Vec<Fila>,
+    pot_tornar: bool,
+    surt: &'static str,
     camps: Vec<CampAmbValor<'a>>,
     /// Si encara falta triar de qui és la fitxa.
     tria_soci: bool,

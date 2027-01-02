@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use espigol_operacions::proves::{MagatzemEnMemoria, cataleg, persona, productor};
+use espigol_operacions::proves::{
+    AtzarDeProva, MagatzemEnMemoria, RellotgeFix, cataleg, persona, productor,
+};
 use espigol_operacions::{Acces, Cataleg, Error, Mode, Porta, Qui, Resposta, Rol};
 use serde_json::{Value, json};
 
@@ -20,6 +22,11 @@ fn sense_dades_personals(text: &str) {
     for dada in personals() {
         assert!(!text.contains(&dada), "hi surt una dada personal: {text}");
     }
+}
+
+fn acces(magatzem: Arc<MagatzemEnMemoria>) -> Acces {
+    let atzar = Arc::new(AtzarDeProva::default());
+    Acces::nou(magatzem, Arc::new(RellotgeFix(1_000)), atzar, "")
 }
 
 fn admin() -> Qui {
@@ -78,11 +85,14 @@ fn la_primera_fitxa_es_fa_des_de_la_terminal_i_surt_d_administrador() {
 #[test]
 fn a_la_terminal_un_soci_es_pot_dir_pel_numero_o_per_l_alies() {
     let (_, buit) = cataleg();
-    let acces = Acces::nou(buit);
-    assert_eq!(acces.persona_de_terminal(Some("aina")), Ok(Qui::Terminal));
+    let acces_buit = acces(buit);
+    assert_eq!(
+        acces_buit.persona_de_terminal(Some("aina")),
+        Ok(Qui::Terminal)
+    );
 
     let (_, magatzem) = amb_dos_socis();
-    let acces = Acces::nou(magatzem);
+    let acces = acces(magatzem);
     let biel = acces.persona_de_terminal(Some("2")).unwrap();
     assert_eq!(
         biel,
@@ -188,7 +198,10 @@ fn els_errors_no_repeteixen_el_que_s_ha_escrit() {
             }
             for valor in [json!(secret), json!([secret])] {
                 entrada[&camp.nom] = valor;
-                if let Err(e) = fes(&c, d.nom, entrada.clone()) {
+                // Sense desar: si no, l'àlies d'un soci passaria a ser el secret.
+                let resultat =
+                    c.executa(&admin(), Porta::Web, d.nom, entrada.clone(), Mode::Simula);
+                if let Err(e) = resultat {
                     assert!(!e.to_string().contains(secret), "{}: {e}", d.nom);
                     assert!(!e.amb_titols().to_string().contains(secret));
                 }

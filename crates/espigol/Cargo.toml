@@ -12,6 +12,7 @@ espigol-portes.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]
+espigol-domini.workspace = true
 rusqlite.workspace = true
 serde_json.workspace = true
 

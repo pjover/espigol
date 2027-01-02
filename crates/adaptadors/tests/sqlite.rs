@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
-use espigol_adaptadors::MagatzemSqlite;
+use espigol_adaptadors::{AtzarDelSistema, MagatzemSqlite};
 use espigol_domini::{Rol, Soci};
-use espigol_operacions::{Error, Magatzem};
+use espigol_operacions::{Atzar, Codi, Error, Magatzem, MagatzemAcces, Passi};
 use rusqlite::Connection;
 
 /// Un fitxer de dades que s'esborra quan acaba la prova.
@@ -51,6 +51,8 @@ fn soci() -> Soci {
         aportacio: Some("1234,50".parse().unwrap()),
         baixa: None,
         rols: [Rol::Comu, Rol::Administrador].into(),
+        whatsapp: None,
+        confirmat: None,
     }
 }
 
@@ -131,7 +133,10 @@ fn un_fitxer_de_la_versio_1_es_posa_al_dia_sense_perdre_res() {
         })
         .unwrap();
     }
-    assert_eq!(fitxer.sql::<i64>("PRAGMA user_version"), 2);
+    let nou = Fitxer::nou("versio-nova");
+    nou.obre().unwrap();
+    let versio = "PRAGMA user_version";
+    assert_eq!(fitxer.sql::<i64>(versio), nou.sql::<i64>(versio));
     assert_eq!(
         fitxer.sql::<String>("SELECT quan || qui || porta || operacio || entrada FROM registre"),
         r#"5Ainacliany.obre{"any":2027}"#
@@ -162,4 +167,107 @@ fn un_fitxer_mes_nou_que_el_programa_no_s_obre() {
         .execute_batch("PRAGMA user_version = 99")
         .unwrap();
     assert!(fitxer.obre().is_err());
+}
+
+#[test]
+fn les_entrades_es_desen_es_gasten_i_s_esborren() {
+    let fitxer = Fitxer::nou("entrades");
+    let m = fitxer.obre().unwrap();
+    let mut s = soci();
+    m.transaccio(true, &mut |t| t.crea_soci(&s)).unwrap();
+    let de = "wa-1".parse().unwrap();
+    let passi = |nom: &str, caduca| Passi {
+        empremta: nom.into(),
+        soci: 7,
+        caduca,
+    };
+    m.transaccio_acces(true, &mut |t| {
+        t.enllaca_whatsapp(7, &de)?;
+        let mut codi = Codi {
+            id: 0,
+            empremta: "c".into(),
+            de: de.clone(),
+            soci: 7,
+            fet: 10,
+            caduca: 20,
+            errors: 0,
+            anullat: false,
+        };
+        codi.id = t.crea_codi(&codi)?;
+        codi.errors = 3;
+        codi.anullat = true;
+        t.desa_codi(&codi)?;
+        t.crea_enllac(&passi("vell", 5))?;
+        t.gasta_enllacos(7)?;
+        t.crea_enllac(&passi("nou", 50))?;
+        t.crea_sessio(&passi("sessio", 50))
+    })
+    .unwrap();
+    m.transaccio(true, &mut |t| {
+        t.confirma_dades(7, 99)?;
+        // Desar la fitxa no pot tocar ni el WhatsApp ni la confirmació.
+        t.desa_soci(&s)
+    })
+    .unwrap();
+    s.whatsapp = Some(de.clone());
+    s.confirmat = Some(99);
+    assert_eq!(socis(&m).unwrap(), [s]);
+    m.transaccio_acces(true, &mut |t| {
+        let codis = t.codis(&de)?;
+        assert_eq!(
+            (codis.len(), codis[0].errors, codis[0].anullat),
+            (1, 3, true)
+        );
+        assert!(t.codis(&"wa-2".parse().unwrap())?.is_empty());
+        assert!(t.enllac("vell")?.is_none() && t.enllac("nou")?.is_some());
+        t.neteja(21)?;
+        assert!(t.codis(&de)?.is_empty() && t.sessio("sessio")?.is_some());
+        t.crea_codi(&codis[0])?;
+        Ok(())
+    })
+    .unwrap();
+
+    m.transaccio(true, &mut |t| t.desfes_whatsapp(7)).unwrap();
+    for taula in ["codis", "enllacos", "sessions"] {
+        assert_eq!(
+            fitxer.sql::<i64>(&format!("SELECT count(*) FROM {taula}")),
+            0
+        );
+    }
+    assert_eq!(socis(&m).unwrap(), [soci()]);
+}
+
+#[test]
+fn el_registre_sap_qui_ha_canviat_un_camp() {
+    let fitxer = Fitxer::nou("canvis");
+    let m = fitxer.obre().unwrap();
+    m.transaccio(true, &mut |t| t.crea_soci(&soci())).unwrap();
+    let c = Connection::open(fitxer.ruta()).unwrap();
+    for (quan, operacio, entrada) in [
+        (100, "dades.canvia", r#"{"camps":["nom","nif"]}"#),
+        (200, "dades.canvia", r#"{"camps":[]}"#),
+        (300, "soci.canvia", r#"{"camps":["nif"]}"#),
+        (400, "any.obre", r#"{"any":2027}"#),
+    ] {
+        c.execute(
+            "INSERT INTO registre (quan, qui, porta, operacio, soci, entrada) VALUES (?1, 'x', 'web', ?2, 7, ?3)",
+            rusqlite::params![quan, operacio, entrada],
+        )
+        .unwrap();
+    }
+    m.transaccio(false, &mut |t| {
+        let canvis = t.darrers_canvis("dades.canvia", "nif", 100)?;
+        assert_eq!(canvis.into_iter().collect::<Vec<_>>(), [(7, 100)]);
+        assert!(t.darrers_canvis("dades.canvia", "nif", 101)?.is_empty());
+        Ok(())
+    })
+    .unwrap();
+}
+
+#[test]
+fn l_atzar_no_es_repeteix() {
+    let (mut a, mut b) = ([0; 32], [0; 32]);
+    AtzarDelSistema.omple(&mut a).unwrap();
+    AtzarDelSistema.omple(&mut b).unwrap();
+    assert_ne!(a, b);
 }

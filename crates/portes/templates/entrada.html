@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block titol %}{{ titol }} · Espígol{% endblock %}
+{% block franja %}
+<h1>{{ titol }}</h1>
+{% if let Some(alies) = alies %}<form method="post"><button class="principal">Entra com a {{ alies }}</button></form>{% endif %}
+{% endblock %}
+{% block cos %}<p>{{ text }}</p>{% endblock %}

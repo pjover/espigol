@@ -3,7 +3,8 @@
 {% block franja %}
 <h1>{{ definicio.titol }}</h1>
 {% if let Some(error) = error %}<p role="alert">No pot ser: {{ error }}</p>{% endif %}
-{% if desat %}<p role="status">Desat.</p>
+{% if meves_dades && !desat %}<p>{{ definicio.descripcio }} Després, pitja el botó de davall.</p>
+{% endif %}{% if desat %}<p role="status">Desat.</p>
 {% else if definicio.escriu && informe.is_some() %}<p role="status">Encara no s'ha desat res. Mira aquí davall com quedaria.</p>
 <form method="post">
 {% for c in camps %}<input type="hidden" name="{{ c.camp.nom }}" value="{{ c.valor }}">
@@ -32,8 +33,13 @@
 {% endfor %}</select>
 {% if opcions.is_empty() %}<p>Encara no hi ha cap {% if c.es_any() %}any obert{% else %}soci{% endif %}.</p>{% endif %}
 {% else %}<input id="{{ c.camp.nom }}" name="{{ c.camp.nom }}" value="{{ c.valor }}"{% if c.es_data() %} type="date"{% else %} inputmode="{{ c.teclat() }}"{% endif %} autocomplete="off"{% if c.camp.obligatori && !c.camp.es_pot_buidar %} required{% endif %}{% if c.desactivat %} disabled{% endif %}>
-{% endif %}{% endif %}{% endfor %}<button{% if informe.is_none() %} class="principal"{% endif %}>{% if tria_soci %}Tria el soci{% else if definicio.escriu %}Comprova{% else %}Mostra{% endif %}</button>
+{% endif %}{% endif %}{% endfor %}<button{% if informe.is_none() %} class="principal"{% endif %}>{% if tria_soci %}Tria el soci{% else if meves_dades %}Són correctes: desa-les{% else if definicio.escriu %}Comprova{% else %}Mostra{% endif %}</button>
 </form>
 {% endif %}
-<p><a class="boto" href="{{ enrere }}">Enrere</a></p>
+{% if !nomes_es_mira.is_empty() %}<h2>Això només ho canvia la cooperativa</h2>
+<table>
+{% for f in nomes_es_mira %}<tr><th scope="row">{{ f.concepte }}</th><td>{{ f.valor }}</td></tr>
+{% endfor %}</table>{% endif %}
+{% if pot_tornar %}<p><a class="boto" href="{{ enrere }}">Enrere</a></p>{% endif %}
+{% if meves_dades %}<form method="post" action="{{ surt }}"><button>Surt</button></form>{% endif %}
 {% endblock %}

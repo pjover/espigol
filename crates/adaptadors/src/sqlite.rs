@@ -1,15 +1,17 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::time::Duration;
 
-use espigol_domini::{Any, Rol, Soci};
-use espigol_operacions::{Anotacio, Error, Magatzem, Transaccio};
+use espigol_domini::{Any, IdentificadorWhatsApp, Rol, Soci};
+use espigol_operacions::{
+    Anotacio, Codi, Error, Magatzem, MagatzemAcces, Passi, Registre, Transaccio, TransaccioAcces,
+};
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
 /// La versió de les taules. Puja cada cop que canvien.
-const VERSIO_TAULES: i64 = 2;
+const VERSIO_TAULES: i64 = 3;
 /// La versió del document JSON d'un any.
 const FORMAT_ANY: i64 = 1;
 
@@ -31,7 +33,6 @@ CREATE TABLE registre (
     entrada  TEXT NOT NULL CHECK (json_valid(entrada))
 ) STRICT;
 ",
-    // `whatsapp` i `confirmat` són buits fins que els socis puguin entrar.
     "
 CREATE TABLE socis (
     numero     INTEGER PRIMARY KEY,
@@ -58,6 +59,29 @@ CREATE TABLE rols (
 ALTER TABLE registre ADD COLUMN qui_soci INTEGER REFERENCES socis (numero);
 ALTER TABLE registre ADD COLUMN soci INTEGER REFERENCES socis (numero);
 ALTER TABLE registre ADD COLUMN soci_alies TEXT;
+",
+    "
+CREATE TABLE codis (
+    id       INTEGER PRIMARY KEY,
+    empremta TEXT NOT NULL,
+    whatsapp TEXT NOT NULL,
+    soci     INTEGER NOT NULL REFERENCES socis (numero),
+    fet      INTEGER NOT NULL,
+    caduca   INTEGER NOT NULL,
+    errors   INTEGER NOT NULL,
+    anullat  INTEGER NOT NULL
+) STRICT;
+CREATE TABLE enllacos (
+    empremta TEXT PRIMARY KEY,
+    soci     INTEGER NOT NULL REFERENCES socis (numero),
+    caduca   INTEGER NOT NULL,
+    gastat   INTEGER NOT NULL DEFAULT 0
+) STRICT;
+CREATE TABLE sessions (
+    empremta TEXT PRIMARY KEY,
+    soci     INTEGER NOT NULL REFERENCES socis (numero),
+    caduca   INTEGER NOT NULL
+) STRICT;
 ",
 ];
 
@@ -112,11 +136,11 @@ impl MagatzemSqlite {
     }
 }
 
-impl Magatzem for MagatzemSqlite {
-    fn transaccio(
+impl MagatzemSqlite {
+    fn en_una_transaccio(
         &self,
         desa: bool,
-        feina: &mut dyn FnMut(&mut dyn Transaccio) -> Result<(), Error>,
+        feina: impl FnOnce(&mut EnCurs) -> Result<(), Error>,
     ) -> Result<(), Error> {
         let mut connexio = self.connecta()?;
         // Qui ha de desar fa cua des del principi: el que llegeix no pot
@@ -135,6 +159,26 @@ impl Magatzem for MagatzemSqlite {
             t.commit().map_err(intern)?;
         }
         Ok(())
+    }
+}
+
+impl Magatzem for MagatzemSqlite {
+    fn transaccio(
+        &self,
+        desa: bool,
+        feina: &mut dyn FnMut(&mut dyn Transaccio) -> Result<(), Error>,
+    ) -> Result<(), Error> {
+        self.en_una_transaccio(desa, |t| feina(t))
+    }
+}
+
+impl MagatzemAcces for MagatzemSqlite {
+    fn transaccio_acces(
+        &self,
+        desa: bool,
+        feina: &mut dyn FnMut(&mut dyn TransaccioAcces) -> Result<(), Error>,
+    ) -> Result<(), Error> {
+        self.en_una_transaccio(desa, |t| feina(t))
     }
 }
 
@@ -188,35 +232,6 @@ impl Transaccio for EnCurs<'_> {
         Ok(())
     }
 
-    fn socis(&mut self) -> Result<Vec<Soci>, Error> {
-        let mut rols: HashMap<u32, BTreeSet<Rol>> = HashMap::new();
-        let files: Vec<(u32, String)> = self
-            .0
-            .prepare("SELECT soci, rol FROM rols")
-            .and_then(|mut c| c.query_map([], |f| Ok((f.get(0)?, f.get(1)?)))?.collect())
-            .map_err(intern)?;
-        for (soci, rol) in files {
-            let rol = rol.parse().map_err(|_| fitxa_rompuda(soci))?;
-            rols.entry(soci).or_default().insert(rol);
-        }
-        let files: Vec<FilaSoci> = self
-            .0
-            .prepare(
-                "SELECT numero, versio, nom, llinatges, alies, nif, mobil, correu, tipus, alta, aportacio, baixa
-                 FROM socis ORDER BY numero",
-            )
-            .and_then(|mut c| c.query_map([], FilaSoci::llegeix)?.collect())
-            .map_err(intern)?;
-        files
-            .into_iter()
-            .map(|f| {
-                let numero = f.numero;
-                let rols = rols.remove(&numero).unwrap_or_default();
-                f.soci(rols).ok_or_else(|| fitxa_rompuda(numero))
-            })
-            .collect()
-    }
-
     fn crea_soci(&mut self, s: &Soci) -> Result<(), Error> {
         self.0
             .execute(
@@ -243,6 +258,77 @@ impl Transaccio for EnCurs<'_> {
         self.desa_rols(s)
     }
 
+    fn confirma_dades(&mut self, soci: u32, quan: i64) -> Result<(), Error> {
+        self.fes(
+            "UPDATE socis SET confirmat = ?2 WHERE numero = ?1",
+            params![soci, quan],
+        )
+    }
+
+    fn darrers_canvis(
+        &mut self,
+        operacio: &str,
+        camp: &str,
+        des_de: i64,
+    ) -> Result<BTreeMap<u32, i64>, Error> {
+        self.0
+            .prepare(
+                "SELECT r.soci, max(r.quan) FROM registre r, json_each(r.entrada, '$.camps') c
+                 WHERE r.operacio = ?1 AND c.value = ?2 AND r.quan >= ?3 AND r.soci IS NOT NULL
+                 GROUP BY r.soci",
+            )
+            .and_then(|mut c| {
+                c.query_map(params![operacio, camp, des_de], |f| {
+                    Ok((f.get(0)?, f.get(1)?))
+                })?
+                .collect()
+            })
+            .map_err(intern)
+    }
+}
+
+impl Registre for EnCurs<'_> {
+    fn socis(&mut self) -> Result<Vec<Soci>, Error> {
+        let mut rols: HashMap<u32, BTreeSet<Rol>> = HashMap::new();
+        let files: Vec<(u32, String)> = self
+            .0
+            .prepare("SELECT soci, rol FROM rols")
+            .and_then(|mut c| c.query_map([], |f| Ok((f.get(0)?, f.get(1)?)))?.collect())
+            .map_err(intern)?;
+        for (soci, rol) in files {
+            let rol = rol.parse().map_err(|_| fitxa_rompuda(soci))?;
+            rols.entry(soci).or_default().insert(rol);
+        }
+        let files: Vec<FilaSoci> = self
+            .0
+            .prepare(
+                "SELECT numero, versio, nom, llinatges, alies, nif, mobil, correu, tipus, alta, aportacio, baixa, whatsapp, confirmat
+                 FROM socis ORDER BY numero",
+            )
+            .and_then(|mut c| c.query_map([], FilaSoci::llegeix)?.collect())
+            .map_err(intern)?;
+        files
+            .into_iter()
+            .map(|f| {
+                let numero = f.numero;
+                let rols = rols.remove(&numero).unwrap_or_default();
+                f.soci(rols).ok_or_else(|| fitxa_rompuda(numero))
+            })
+            .collect()
+    }
+
+    fn desfes_whatsapp(&mut self, soci: u32) -> Result<(), Error> {
+        for ordre in [
+            "UPDATE socis SET whatsapp = NULL, confirmat = NULL WHERE numero = ?1",
+            "DELETE FROM codis WHERE soci = ?1",
+            "DELETE FROM enllacos WHERE soci = ?1",
+            "DELETE FROM sessions WHERE soci = ?1",
+        ] {
+            self.fes(ordre, [soci])?;
+        }
+        Ok(())
+    }
+
     fn anota(&mut self, a: &Anotacio) -> Result<(), Error> {
         self.0
             .execute(
@@ -264,7 +350,132 @@ impl Transaccio for EnCurs<'_> {
     }
 }
 
+impl TransaccioAcces for EnCurs<'_> {
+    fn enllaca_whatsapp(&mut self, soci: u32, de: &IdentificadorWhatsApp) -> Result<(), Error> {
+        self.fes(
+            "UPDATE socis SET whatsapp = ?2 WHERE numero = ?1",
+            params![soci, de.revela()],
+        )
+    }
+
+    fn codis(&mut self, de: &IdentificadorWhatsApp) -> Result<Vec<Codi>, Error> {
+        self.0
+            .prepare(
+                "SELECT id, empremta, soci, fet, caduca, errors, anullat
+                 FROM codis WHERE whatsapp = ?1 ORDER BY id",
+            )
+            .and_then(|mut c| {
+                c.query_map([de.revela()], |f| {
+                    Ok(Codi {
+                        id: f.get(0)?,
+                        empremta: f.get(1)?,
+                        de: de.clone(),
+                        soci: f.get(2)?,
+                        fet: f.get(3)?,
+                        caduca: f.get(4)?,
+                        errors: f.get(5)?,
+                        anullat: f.get(6)?,
+                    })
+                })?
+                .collect()
+            })
+            .map_err(intern)
+    }
+
+    fn crea_codi(&mut self, c: &Codi) -> Result<i64, Error> {
+        self.fes(
+            "INSERT INTO codis (empremta, whatsapp, soci, fet, caduca, errors, anullat)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                c.empremta,
+                c.de.revela(),
+                c.soci,
+                c.fet,
+                c.caduca,
+                c.errors,
+                c.anullat
+            ],
+        )?;
+        Ok(self.0.last_insert_rowid())
+    }
+
+    fn desa_codi(&mut self, c: &Codi) -> Result<(), Error> {
+        self.fes(
+            "UPDATE codis SET errors = ?2, anullat = ?3 WHERE id = ?1",
+            params![c.id, c.errors, c.anullat],
+        )
+    }
+
+    fn esborra_codi(&mut self, id: i64) -> Result<(), Error> {
+        self.fes("DELETE FROM codis WHERE id = ?1", [id])
+    }
+
+    fn crea_enllac(&mut self, e: &Passi) -> Result<(), Error> {
+        self.fes(
+            "INSERT INTO enllacos (empremta, soci, caduca) VALUES (?1, ?2, ?3)",
+            params![e.empremta, e.soci, e.caduca],
+        )
+    }
+
+    fn enllac(&mut self, empremta: &str) -> Result<Option<Passi>, Error> {
+        self.passi(
+            "SELECT empremta, soci, caduca FROM enllacos WHERE empremta = ?1 AND gastat = 0",
+            empremta,
+        )
+    }
+
+    fn gasta_enllacos(&mut self, soci: u32) -> Result<(), Error> {
+        self.fes("UPDATE enllacos SET gastat = 1 WHERE soci = ?1", [soci])
+    }
+
+    fn crea_sessio(&mut self, s: &Passi) -> Result<(), Error> {
+        self.fes(
+            "INSERT INTO sessions (empremta, soci, caduca) VALUES (?1, ?2, ?3)",
+            params![s.empremta, s.soci, s.caduca],
+        )
+    }
+
+    fn sessio(&mut self, empremta: &str) -> Result<Option<Passi>, Error> {
+        self.passi(
+            "SELECT empremta, soci, caduca FROM sessions WHERE empremta = ?1",
+            empremta,
+        )
+    }
+
+    fn esborra_sessio(&mut self, empremta: &str) -> Result<(), Error> {
+        self.fes("DELETE FROM sessions WHERE empremta = ?1", [empremta])
+    }
+
+    fn neteja(&mut self, abans: i64) -> Result<(), Error> {
+        for ordre in [
+            "DELETE FROM codis WHERE caduca < ?1",
+            "DELETE FROM enllacos WHERE caduca < ?1",
+            "DELETE FROM sessions WHERE caduca < ?1",
+        ] {
+            self.fes(ordre, [abans])?;
+        }
+        Ok(())
+    }
+}
+
 impl EnCurs<'_> {
+    fn fes(&self, ordre: &str, valors: impl rusqlite::Params) -> Result<(), Error> {
+        self.0.execute(ordre, valors).map(drop).map_err(intern)
+    }
+
+    fn passi(&self, consulta: &str, empremta: &str) -> Result<Option<Passi>, Error> {
+        self.0
+            .query_row(consulta, [empremta], |f| {
+                Ok(Passi {
+                    empremta: f.get(0)?,
+                    soci: f.get(1)?,
+                    caduca: f.get(2)?,
+                })
+            })
+            .optional()
+            .map_err(intern)
+    }
+
     fn desa_rols(&mut self, s: &Soci) -> Result<(), Error> {
         self.0
             .execute("DELETE FROM rols WHERE soci = ?1", [s.numero])
@@ -321,6 +532,8 @@ struct FilaSoci {
     alta: String,
     aportacio: Option<String>,
     baixa: Option<String>,
+    whatsapp: Option<String>,
+    confirmat: Option<i64>,
 }
 
 impl FilaSoci {
@@ -338,6 +551,8 @@ impl FilaSoci {
             alta: f.get(9)?,
             aportacio: f.get(10)?,
             baixa: f.get(11)?,
+            whatsapp: f.get(12)?,
+            confirmat: f.get(13)?,
         })
     }
 
@@ -361,6 +576,8 @@ impl FilaSoci {
             aportacio: potser(self.aportacio)?,
             baixa: potser(self.baixa)?,
             rols,
+            whatsapp: potser(self.whatsapp)?,
+            confirmat: self.confirmat,
         })
     }
 }

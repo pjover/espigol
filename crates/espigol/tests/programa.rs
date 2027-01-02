@@ -232,8 +232,8 @@ fn el_primer_soci_es_fa_des_de_la_terminal_i_despres_s_ha_de_dir_qui_ets() {
         let mut ordre = carpeta.espigol(arguments);
         ordre.env_remove("ESPIGOL_PERSONA").output().unwrap()
     };
-    let web = sense_persona(&["web", "--port", "0"]);
-    assert!(text(&web.stderr).contains("--persona"));
+    let enllac = sense_persona(&["acces", "enllac", "--soci", "1"]);
+    assert!(text(&enllac.stderr).contains("--persona"));
 
     let primer = sense_persona(&AINA);
     assert!(
@@ -296,14 +296,30 @@ fn per_la_web(carpeta: &Carpeta, adreca: &str) -> String {
         .read_line(&mut linia)
         .unwrap();
     let amfitrio = linia.trim().rsplit_once("http://").unwrap().1;
-    let mut connexio = TcpStream::connect(amfitrio).unwrap();
-    write!(
-        connexio,
-        "GET {adreca} HTTP/1.1\r\nHost: {amfitrio}\r\nConnection: close\r\n\r\n"
-    )
-    .unwrap();
-    let mut resposta = String::new();
-    connexio.read_to_string(&mut resposta).unwrap();
+    let demana = |metode: &str, adreca: &str, galeta: &str, cos: &str| {
+        let mut connexio = TcpStream::connect(amfitrio).unwrap();
+        write!(
+            connexio,
+            "{metode} {adreca} HTTP/1.1\r\nHost: {amfitrio}\r\nOrigin: http://{amfitrio}\r\nCookie: {galeta}\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{cos}",
+            cos.len()
+        )
+        .unwrap();
+        let mut resposta = String::new();
+        connexio.read_to_string(&mut resposta).unwrap();
+        resposta
+    };
+
+    // Hi entra amb un enllaç d'emergència, i confirma les dades.
+    let enllac = carpeta.executa(&["acces", "enllac", "--soci", "1"]);
+    let enllac = text(&enllac.stdout);
+    let (_, secret) = enllac.trim().rsplit_once("/entra/").unwrap();
+    let entra = demana("POST", &format!("/entra/{secret}"), "", "");
+    let (_, galeta) = entra.split_once("set-cookie: ").unwrap();
+    let galeta = galeta.split(';').next().unwrap();
+    let confirma = demana("POST", "/operacio/dades.canvia", galeta, "versio=1");
+    assert!(confirma.contains("Desat."), "{confirma}");
+
+    let resposta = demana("GET", adreca, galeta, "");
     assert!(resposta.starts_with("HTTP/1.1 200"), "{resposta}");
     resposta
 }

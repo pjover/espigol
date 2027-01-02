@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block franja %}<h1>Què vols fer?</h1>{% endblock %}
 {% block cos %}
-<ul class="operacions">
+{% for (soci, alies, quan) in nifs %}<p role="status"><a href="/operacio/soci.mostra?soci={{ soci }}">{{ alies }}</a> es va canviar el NIF el {{ quan }}. Comprova que sigui bo.</p>
+{% endfor %}<ul class="operacions">
 {% for o in operacions %}<li><a href="/operacio/{{ o.nom }}">{{ o.titol }}</a><small>{{ o.descripcio }}</small></li>
 {% endfor %}</ul>
+<form method="post" action="{{ surt }}"><p>Has entrat com a {{ alies }}.</p><button>Surt</button></form>
 {% endblock %}
