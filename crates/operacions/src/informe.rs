@@ -10,6 +10,15 @@ pub struct Informe {
 pub struct Fila {
     pub concepte: String,
     pub valor: String,
+    pub detall: Option<Detall>,
+}
+
+/// L'operació que ensenya el detall d'una fila. La web en fa un enllaç.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Detall {
+    pub operacio: &'static str,
+    /// Les dades que demana: el nom del camp i el valor.
+    pub dades: Vec<(&'static str, String)>,
 }
 
 impl Informe {
@@ -24,7 +33,20 @@ impl Informe {
         self.files.push(Fila {
             concepte: concepte.into(),
             valor: valor.to_string(),
+            detall: None,
         });
+        self
+    }
+
+    /// Diu on es veu el detall de la darrera fila.
+    pub fn amb_detall(
+        mut self,
+        operacio: &'static str,
+        dades: Vec<(&'static str, String)>,
+    ) -> Self {
+        if let Some(fila) = self.files.last_mut() {
+            fila.detall = Some(Detall { operacio, dades });
+        }
         self
     }
 

@@ -8,7 +8,7 @@
 {% else if definicio.escriu %}<p class="avis" role="status">Encara no s'ha desat res. Així quedaria:</p>{% endif %}
 <h2>{{ informe.titol }}</h2>
 <table>
-{% for f in informe.files %}<tr><th scope="row">{{ f.concepte }}</th><td>{{ f.valor }}</td></tr>
+{% for f in informe.files %}<tr><th scope="row">{{ f.concepte }}</th><td>{% if let Some(d) = f.detall %}<a href="/operacio/{{ d.operacio }}?{{ des_de }}={{ definicio.nom }}{% for (nom, valor) in d.dades %}&amp;{{ nom }}={{ valor|urlencode }}{% endfor %}">{{ f.valor }}</a>{% else %}{{ f.valor }}{% endif %}</td></tr>
 {% endfor %}</table>
 {% if definicio.escriu && !desat %}
 <form method="post">

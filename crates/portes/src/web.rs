@@ -38,6 +38,9 @@ pub const PAGINES: &[(&str, Pagina)] = &[
 /// El nom del botó de confirmar. El guió baix evita que sigui el d'una dada.
 const CONFIRMA: &str = "_confirma";
 
+/// De quina operació es ve, per saber on ha de tornar «Enrere».
+const DES_DE: &str = "_des_de";
+
 type Valors = HashMap<String, String>;
 
 #[derive(Clone)]
@@ -215,7 +218,10 @@ async fn formulari(
     // Un cop hi ha el resultat, el formulari només fa nosa: es torna enrere. Si
     // encara s'ha de confirmar, es deixa per si s'hi vol canviar alguna cosa.
     let acabat = resposta.is_some() && (desat || !definicio.escriu);
-    let enrere = if acabat && !definicio.escriu && !definicio.camps.is_empty() {
+    let des_de = valors.get(DES_DE).filter(|nom| te_pagina(nom));
+    let enrere = if let Some(nom) = des_de {
+        format!("/operacio/{nom}")
+    } else if acabat && !definicio.escriu && !definicio.camps.is_empty() {
         format!("/operacio/{}", definicio.nom)
     } else {
         "/".to_owned()
@@ -229,6 +235,7 @@ async fn formulari(
         informe: resposta.map(|r| r.informe),
         error,
         confirma: CONFIRMA,
+        des_de: DES_DE,
     };
     pinta(codi, &pagina)
 }
@@ -309,6 +316,7 @@ struct Formulari<'a> {
     enrere: String,
     error: Option<String>,
     confirma: &'static str,
+    des_de: &'static str,
 }
 
 #[derive(Template)]

@@ -157,3 +157,38 @@ async fn per_mostrar_un_any_es_tria_d_una_llista_i_despres_es_torna_enrere() {
     );
     assert!(html.contains("href=\"/operacio/any.mostra\">Enrere"));
 }
+
+#[tokio::test]
+async fn cada_any_de_la_llista_duu_al_seu_detall_i_enrere_torna_a_la_llista() {
+    let (web, _) = web(Rol::Administrador);
+    for any in ["2027", "2028"] {
+        let dades = format!("any={any}&corrent=1&inversio=2&_confirma=si");
+        envia(&web, D_AQUI, &dades).await;
+    }
+    let (_, llista) = mira(&web, "/operacio/any.llista").await;
+    for any in ["2027", "2028"] {
+        let (abans, _) = llista
+            .split_once(&format!("\">{any}</a>"))
+            .unwrap_or_else(|| panic!("{any} no té enllaç: {llista}"));
+        let enllac = abans
+            .rsplit_once("href=\"")
+            .unwrap()
+            .1
+            .replace("&amp;", "&");
+        let (codi, html) = mira(&web, &enllac).await;
+        assert_eq!(codi, StatusCode::OK);
+        assert!(html.contains(&format!("<h2>Any {any}</h2>")), "{html}");
+        assert!(
+            html.contains("href=\"/operacio/any.llista\">Enrere"),
+            "{html}"
+        );
+    }
+
+    // L'adreça la pot escriure qualsevol: només s'hi accepten operacions.
+    let (_, html) = mira(
+        &web,
+        "/operacio/any.mostra?any=2027&_des_de=//dolent.example",
+    )
+    .await;
+    assert!(!html.contains("dolent.example"), "{html}");
+}

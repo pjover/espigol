@@ -14,6 +14,6 @@ mod qui;
 pub use camps::{Camp, TipusCamp};
 pub use cataleg::{Cataleg, Definicio, Mode, Resposta};
 pub use error::Error;
-pub use informe::{Fila, Informe};
+pub use informe::{Detall, Fila, Informe};
 pub use ports::{Anotacio, Magatzem, Rellotge, Transaccio};
 pub use qui::{Permis, Porta, Qui, Rol};

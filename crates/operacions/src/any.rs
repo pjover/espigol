@@ -144,7 +144,9 @@ impl Operacio for Llista {
             .anys
             .iter()
             .fold(Informe::nou("Anys oberts"), |informe, any| {
-                informe.fila("Any", any)
+                informe
+                    .fila("Any", any)
+                    .amb_detall(Mostra::NOM, vec![("any", any.to_string())])
             })
     }
 }
