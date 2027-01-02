@@ -38,7 +38,7 @@ Aprovat per en Pere, després de la crítica dels peixos. Es fa el primer cop qu
 
 Les altres vegades, «entrar» li envia directament l'enllaç d'un sol ús.
 
-**Per què un codi i no un enllaç al correu:** té menys passes, no ensenya cap tros del correu i serveix encara que el telèfon no arribi. Un soci pot amagar el número si es posa un nom d'usuari al WhatsApp, i llavors [Meta només envia un identificador](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids/), que sempre és el mateix per a aquella persona. **Proposta:** desar-lo a la fitxa, perquè no hagi de repetir la comprovació del correu cada vegada.
+**Per què un codi i no un enllaç al correu:** té menys passes, no ensenya cap tros del correu i serveix encara que el telèfon no arribi. Un soci pot amagar el número si es posa un nom d'usuari al WhatsApp, i llavors [Meta només envia un identificador](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids/), que sempre és el mateix per a aquella persona. Es desa a la fitxa, perquè no hagi de repetir la comprovació del correu cada vegada.
 
 **El codi que va al correu** es genera cada vegada i no es guarda: només se'n desa una empremta fins que caduca.
 
@@ -87,6 +87,8 @@ El soci pot corregir les seves dades. El repartiment de qui canvia què és una 
 | Tipus de soci, rols i seccions | Només l'administrador: diuen què pot fer |
 | Data d'alta, aportació i baixa | Només l'administrador |
 
+**Si un soci es canvia el NIF,** el canvi val de seguida i queda marcat «per comprovar» fins que l'administrador el mira. Surt als documents del Consorci, i un error hi pot aturar l'ajut. **Proposta:** l'avís surt a la pàgina d'inici de l'administrador; quan hi hagi textos aprovats per Meta, també per WhatsApp.
+
 L'adreça no fa falta. La fitxa ha de poder créixer: més endavant s'hi afegiran les finques, els contractes de lloguer amb la cooperativa i altres dades que es necessitin, sense refer el que ja hi hagi.
 
 ## El que han trobat els peixos
@@ -110,5 +112,4 @@ Propostes, encara per aprovar:
 
 - Si tots els que hi han d'entrar tenen un correu que miren. Fa falta el primer cop.
 - Amb quin servei s'envien els correus.
-- Si un soci es pot canviar el NIF tot sol.
 - Les propostes de més amunt.
