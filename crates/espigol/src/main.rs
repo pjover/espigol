@@ -23,9 +23,14 @@ fn main() -> ExitCode {
 fn executa() -> Result<(), Box<dyn Error>> {
     let ordre = cli::llegeix(std::env::args_os())?;
     let dades = ordre.dades.unwrap_or_default();
-    // Aquestes tres van primer: no poden obrir les dades com les altres.
+    // Aquestes quatre van primer: no poden obrir les dades com les altres.
     match &ordre.accio {
         Accio::FesCopia { carpeta, clau } => return fes_copia(&dades, carpeta, clau),
+        Accio::SurtCopia { nom } => {
+            copia::surt(&dades, nom, &RellotgeDelSistema)?;
+            println!("Apuntat: {nom} ja és fora de la màquina.");
+            return Ok(());
+        }
         Accio::FesClaus { fitxer } => return fes_claus(fitxer),
         Accio::RecuperaCopia { fitxer, carpeta } => return recupera_copia(fitxer, carpeta),
         _ => {}
@@ -47,7 +52,10 @@ fn executa() -> Result<(), Box<dyn Error>> {
         Accio::Web { port } => motor()?.block_on(web::serveix(cataleg, acces, port))?,
         Accio::Mcp => motor()?.block_on(mcp::serveix(cataleg))?,
         Accio::RepassaCopia { mode } => print!("{}", cli::repassa(&cataleg, &qui()?, mode)?),
-        Accio::FesCopia { .. } | Accio::FesClaus { .. } | Accio::RecuperaCopia { .. } => {
+        Accio::FesCopia { .. }
+        | Accio::SurtCopia { .. }
+        | Accio::FesClaus { .. }
+        | Accio::RecuperaCopia { .. } => {
             unreachable!("ja s'han fet")
         }
     }

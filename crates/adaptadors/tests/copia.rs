@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use age::secrecy::ExposeSecret;
 use age::{Encryptor, Recipient, pq};
-use espigol_adaptadors::copia::{Feta, Recuperada, claus_noves, fes, recupera};
+use espigol_adaptadors::copia::{Feta, Recuperada, claus_noves, fes, recupera, surt};
 use espigol_adaptadors::{AtzarDelSistema, MagatzemSqlite};
 use espigol_operacions::proves::{RellotgeFix, persona};
 use espigol_operacions::{Cataleg, Error, Magatzem, MagatzemAcces, Mode, Passi, Porta, Qui, Rol};
@@ -256,6 +256,30 @@ fn si_les_dades_no_son_bones_no_es_fa_cap_copia_ni_es_crea_res() {
     assert!(m.fes(ARA).is_err());
     assert!(m.noms().is_empty());
     m.sense_restes();
+}
+
+#[test]
+fn una_copia_que_surt_queda_apuntada_una_sola_vegada() {
+    let m = Maquina::plena("surt");
+    let feta = m.fes(ARA).unwrap();
+    let nom = feta.fitxer.file_name().unwrap().to_str().unwrap();
+    let sortida = || {
+        let mut quan = None;
+        m.magatzem()
+            .transaccio(false, &mut |t| {
+                quan = t.copies()?[0].sortida;
+                Ok(())
+            })
+            .unwrap();
+        quan
+    };
+    for dolent in ["espigol-2020-01-01-000000.age", "../prova.db", "x.age", ""] {
+        assert!(surt(&m.dades(), dolent, &RellotgeFix(ARA)).is_err());
+    }
+    assert_eq!(sortida(), None);
+    surt(&m.dades(), nom, &RellotgeFix(ARA + 5)).unwrap();
+    surt(&m.dades(), nom, &RellotgeFix(ARA + 9)).unwrap();
+    assert_eq!(sortida(), Some(ARA + 5));
 }
 
 #[test]

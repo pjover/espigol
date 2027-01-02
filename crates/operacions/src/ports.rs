@@ -136,6 +136,8 @@ pub struct Copia {
     pub codi_empremta: String,
     /// Quan s'ha obert de veres amb la clau, si s'ha fet.
     pub assajada: Option<i64>,
+    /// Quan algú va dir que se l'havia enduta fora de la màquina.
+    pub sortida: Option<i64>,
 }
 
 /// Una línia del registre de canvis.

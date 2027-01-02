@@ -18,6 +18,8 @@ const HORA: i64 = 60 * 60;
 const DIA: i64 = 24 * HORA;
 /// Amb una còpia cada dia, 36 hores vol dir que n'ha fallat una.
 const MASSA_VELLA: i64 = 36 * HORA;
+/// Si en tres dies no en surt cap, una màquina rompuda faria perdre massa feina.
+const MASSA_A_DINS: i64 = 72 * HORA;
 /// 6 mesos.
 const DURA_ASSAIG: i64 = 183 * DIA;
 
@@ -60,6 +62,19 @@ pub fn darrer_assaig(copies: &[Copia], clau: &str) -> Option<i64> {
     amb_la_clau.filter_map(|c| c.assajada).max()
 }
 
+/// De quan és la còpia més nova que és fora de la màquina.
+fn darrera_que_ha_sortit(copies: &[Copia]) -> Option<i64> {
+    let sortides = copies.iter().filter(|c| c.sortida.is_some());
+    sortides.map(|c| c.quan).max()
+}
+
+fn en_dies(segons: i64) -> String {
+    match segons / DIA {
+        1 => "1 dia".to_owned(),
+        n => format!("{n} dies"),
+    }
+}
+
 fn avisos(copies: &[Copia], socis: usize, anys: usize, ara: i64) -> Vec<String> {
     let Some(darrera) = copies.iter().max_by_key(|c| c.quan) else {
         return vec!["Encara no s'ha fet cap còpia de seguretat.".into()];
@@ -67,11 +82,21 @@ fn avisos(copies: &[Copia], socis: usize, anys: usize, ara: i64) -> Vec<String> 
     let mut avisos = Vec::new();
     let fa = ara - darrera.quan;
     if fa > MASSA_VELLA {
-        let dies = match fa / DIA {
-            1 => "1 dia".to_owned(),
-            n => format!("{n} dies"),
-        };
-        avisos.push(format!("Fa {dies} que no es fa cap còpia de seguretat."));
+        avisos.push(format!(
+            "Fa {} que no es fa cap còpia de seguretat.",
+            en_dies(fa)
+        ));
+    }
+    // Si no n'ha sortit mai cap, es compta des de la primera.
+    let des_de = darrera_que_ha_sortit(copies).or_else(|| copies.iter().map(|c| c.quan).min());
+    if let Some(fa) = des_de
+        .map(|quan| ara - quan)
+        .filter(|fa| *fa > MASSA_A_DINS)
+    {
+        avisos.push(format!(
+            "Fa {} que cap còpia surt de la màquina.",
+            en_dies(fa)
+        ));
     }
     if falten_dades(copies, socis, anys) {
         avisos.push("Falten dades. No s'esborra cap còpia vella.".into());
@@ -91,6 +116,8 @@ pub(crate) struct Estat {
     darrera: Option<String>,
     socis: Option<usize>,
     anys: Option<usize>,
+    /// De quan és la darrera còpia que és fora de la màquina.
+    sortida: Option<String>,
     assajada: Option<String>,
     avisos: Vec<String>,
 }
@@ -118,6 +145,9 @@ impl Operacio for Mostra {
             darrera: darrera.map(|d| hora_de_les_illes(d.quan)).transpose()?,
             socis: darrera.map(|d| d.socis),
             anys: darrera.map(|d| d.anys),
+            sortida: darrera_que_ha_sortit(&copies)
+                .map(hora_de_les_illes)
+                .transpose()?,
             assajada: assajada.map(hora_de_les_illes).transpose()?,
             avisos,
         })
@@ -130,6 +160,10 @@ impl Operacio for Mostra {
                 .fila("Darrera còpia feta en aquesta màquina", darrera)
                 .fila("Socis que hi ha", socis)
                 .fila("Anys que hi ha", anys)
+                .fila(
+                    "Darrera còpia que ha sortit",
+                    e.sortida.as_deref().unwrap_or("cap"),
+                )
                 .fila("Darrer assaig", e.assajada.as_deref().unwrap_or("cap"));
         }
         e.avisos
@@ -192,6 +226,21 @@ impl Operacio for Provada {
 }
 
 impl Cataleg {
+    /// Si el programa pot llegir totes les dades. Torna si és tancat perquè
+    /// s'està repassant una còpia. No demana qui ho vol saber: no en diu res més.
+    pub fn salut(&self) -> Result<bool, Error> {
+        let mut tancat = false;
+        self.magatzem.transaccio(false, &mut |t| {
+            t.socis()?;
+            for any in t.anys()? {
+                t.carrega_any(any)?;
+            }
+            tancat = t.recuperada()?.is_some();
+            Ok(())
+        })?;
+        Ok(tancat)
+    }
+
     /// Repassar una còpia recuperada abans d'obrir la web. Només l'ha de cridar
     /// la terminal. Desar vol dir que ja s'ha repassat.
     pub fn repassa_copia(&self, qui: &Qui, mode: Mode) -> Result<Resposta, Error> {

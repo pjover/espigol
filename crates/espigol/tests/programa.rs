@@ -324,6 +324,62 @@ fn per_la_web(carpeta: &Carpeta, adreca: &str) -> String {
     resposta
 }
 
+/// Una versió que no entén les dades no s'ha de donar per bona.
+#[test]
+fn la_salut_falla_si_una_fitxa_no_es_pot_llegir() {
+    for rompuda in [false, true] {
+        let carpeta = Carpeta::amb_aina(&format!("salut-{rompuda}"));
+        if rompuda {
+            rusqlite::Connection::open(carpeta.dades())
+                .unwrap()
+                .execute("UPDATE socis SET nif = 'dolent'", [])
+                .unwrap();
+        }
+        let fill = carpeta
+            .espigol(&["web", "--port", "0"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let mut fill = Engegat(fill);
+        let mut linia = String::new();
+        BufReader::new(fill.0.stdout.take().unwrap())
+            .read_line(&mut linia)
+            .unwrap();
+        let amfitrio = linia.trim().rsplit_once("http://").unwrap().1;
+        let mut connexio = TcpStream::connect(amfitrio).unwrap();
+        write!(
+            connexio,
+            "GET /salut HTTP/1.1\r\nHost: {amfitrio}\r\nConnection: close\r\n\r\n"
+        )
+        .unwrap();
+        let mut resposta = String::new();
+        connexio.read_to_string(&mut resposta).unwrap();
+        let codi = if rompuda { "503" } else { "200" };
+        assert!(
+            resposta.starts_with(&format!("HTTP/1.1 {codi}")),
+            "{resposta}"
+        );
+        assert!(!resposta.contains("fitxa"), "{resposta}");
+    }
+}
+
+#[test]
+fn la_web_no_s_engega_amb_una_adreca_publica_dolenta() {
+    let carpeta = Carpeta::amb_aina("adreca");
+    for dolenta in [
+        "http://espigol.example",
+        "espigol.example",
+        "https://",
+        "https://espigol.example/web",
+        "https://espigol.example?x=1",
+    ] {
+        let sortida = carpeta.executa(&["--adreca", dolenta, "web", "--port", "0"]);
+        assert!(!sortida.status.success(), "{dolenta}");
+        assert!(text(&sortida.stderr).contains("l'adreça"), "{dolenta}");
+    }
+}
+
 /// Fa de client MCP: demana les eines, mostra el 2027 i simula obrir el 2028.
 fn pel_mcp(carpeta: &Carpeta) -> [Value; 3] {
     let fill = carpeta

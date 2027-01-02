@@ -29,7 +29,7 @@ Llegeix només el que necessitis per a la feina:
 
 - Mai nombres amb coma flotant per als doblers.
 - El domini no depèn de bases de dades, fitxers ni pantalles.
-- Cap porta (CLI, MCP, web o WhatsApp) no es bota el catàleg d'operacions. Les úniques excepcions són comprovar qui és algú i les còpies de seguretat (`docs/arquitectura.md`).
+- Cap porta (CLI, MCP, web o WhatsApp) no es bota el catàleg d'operacions. Les úniques excepcions són comprovar qui és algú, les còpies de seguretat i `/salut` (`docs/arquitectura.md`).
 - Una operació no està acabada sense la seva pàgina web, i sense WhatsApp si la fan els socis.
 - Mai facis passar una prova canviant el que comprova, si en Pere no ho ha demanat. Si una regla no es compleix, digues quina i per què.
 
@@ -37,6 +37,7 @@ Llegeix només el que necessitis per a la feina:
 
 - Cada feina té un tiquet a GitHub. Una branca per tiquet i una *pull request* que el tanca (`Closes #N`).
 - No donis res per acabat sense ensenyar l'ordre que ho comprova i el seu resultat.
+- **Fusionar publica una versió,** si canvia res més que documents. Abans de demanar el sí, ha d'estar provat.
 - `make prova` ho comprova tot, i ha de passar abans de pujar res. `make instala` posa el programa en aquest ordinador.
 - Per provar la web es fa servir Brave, amb l'extensió de Claude.
 - **L'elefant i el peix (EGM), sempre que convengui.** Val per a tot el que s'hagi de pensar: una operació nova, una regla de negoci, un canvi d'arquitectura o qualsevol feina amb més d'un camí bo.

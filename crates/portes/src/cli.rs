@@ -44,10 +44,13 @@ pub enum Accio {
     },
     Mcp,
     /// Les còpies de seguretat tampoc no són al catàleg: no es poden fer dins
-    /// una transacció, i obrir-ne una ha d'anar sense dades.
+    /// una transacció, les que surten les apunta una màquina, i obrir-ne una ha d'anar sense dades.
     FesCopia {
         carpeta: PathBuf,
         clau: PathBuf,
+    },
+    SurtCopia {
+        nom: String,
     },
     /// Tampoc no necessita dades: es fa a l'ordinador de qui tendrà la clau.
     FesClaus {
@@ -98,6 +101,12 @@ pub fn llegeix(arguments: impl IntoIterator<Item = OsString>) -> Result<Ordre, E
                 ("copia", "fes") => Some(Accio::FesCopia {
                     carpeta: ruta(valors, "a"),
                     clau: ruta(valors, "clau"),
+                }),
+                ("copia", "surt") => Some(Accio::SurtCopia {
+                    nom: valors
+                        .get_one::<String>("nom")
+                        .expect("és obligatori")
+                        .clone(),
                 }),
                 ("copia", "recupera") => Some(Accio::RecuperaCopia {
                     fitxer: ruta(valors, "fitxer"),
@@ -219,6 +228,16 @@ fn ordres_de_copies() -> Command {
                 .arg(ruta("clau", "FITXER", "El fitxer amb la clau que tanca")),
         )
         .subcommand(
+            Command::new("surt")
+                .about("Apunta que una còpia ja és fora de la màquina. Ho diu qui se l'enduu")
+                .arg(
+                    Arg::new("nom")
+                        .value_name("NOM")
+                        .required(true)
+                        .help("El nom del fitxer, que acaba en .age"),
+                ),
+        )
+        .subcommand(
             Command::new("recupera")
                 .about("Obre una còpia dins una carpeta nova. Demana la clau per pantalla")
                 .arg(
@@ -292,7 +311,7 @@ fn ordre(definicions: &[Definicio]) -> Command {
                 .env("ESPIGOL_ADRECA")
                 .value_name("ADREÇA")
                 .default_value("http://127.0.0.1:8127")
-                .help("On és la web. Serveix per escriure els enllaços per entrar"),
+                .help("On és la web. Surt als enllaços per entrar, i la web només contesta aquí"),
         )
         .subcommand(
             Command::new("acces")

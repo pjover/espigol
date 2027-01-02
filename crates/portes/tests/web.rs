@@ -5,8 +5,11 @@ use axum::body::{Body, to_bytes};
 use axum::http::{HeaderValue, Request, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::Response;
-use espigol_operacions::proves::{Entrada, MagatzemEnMemoria, entrada, persona, soci};
-use espigol_operacions::{Cataleg, Copia, Mode, Porta, Rol, TipusSoci, empremta_de};
+use espigol_operacions::proves::{
+    AtzarDeProva, Entrada, MagatzemEnMemoria, entrada, persona, soci,
+};
+use espigol_operacions::{Acces, Cataleg, Copia, Mode, Porta, Rol, TipusSoci, empremta_de};
+use espigol_portes::cli::VERSIO;
 use espigol_portes::web::{PAGINES, rutes};
 use tower::ServiceExt;
 
@@ -587,6 +590,56 @@ async fn mentre_es_repassa_una_copia_la_web_es_tancada_per_a_tothom() {
 }
 
 #[tokio::test]
+async fn la_salut_diu_la_versio_i_si_es_tancat() {
+    let e = entrada();
+    let web = || rutes(e.cataleg.clone(), e.acces.clone());
+    let (codi, text) = mira(&web(), "/salut").await;
+    assert_eq!((codi, text.as_str()), (StatusCode::OK, VERSIO));
+
+    let ja_mirada = web();
+    mira(&ja_mirada, "/salut").await;
+    e.magatzem.posa_recuperada(1);
+    assert_eq!(mira(&ja_mirada, "/salut").await.1, VERSIO, "es guarda");
+    let (codi, text) = mira(&web(), "/salut").await;
+    assert_eq!((codi, text), (StatusCode::OK, format!("{VERSIO} tancat")));
+}
+
+#[tokio::test]
+async fn l_adreca_publica_nomes_val_amb_https() {
+    const NOM: &str = "espigol.example";
+    let e = entrada();
+    let acces = Acces::nou(
+        e.magatzem.clone(),
+        e.rellotge.clone(),
+        Arc::new(AtzarDeProva::default()),
+        "https://espigol.example/",
+    );
+    let web = rutes(e.cataleg.clone(), Arc::new(acces));
+    let prova = |metode: &str, nom: &str, origen: Option<&str>| {
+        let mut peticio = Request::builder()
+            .method(metode)
+            .uri("/surt")
+            .header("host", nom);
+        if let Some(origen) = origen {
+            peticio = peticio.header("origin", origen);
+        }
+        let peticio = peticio.body(Body::empty()).unwrap();
+        let web = web.clone();
+        async move { crida(&web, peticio).await.0 != StatusCode::FORBIDDEN }
+    };
+    assert!(prova("POST", NOM, Some("https://espigol.example")).await);
+    assert!(prova("GET", NOM, None).await);
+    assert!(prova("POST", AQUI, D_AQUI).await);
+
+    assert!(!prova("POST", NOM, None).await);
+    assert!(!prova("POST", NOM, Some("http://espigol.example")).await);
+    assert!(!prova("POST", NOM, D_AQUI).await);
+    assert!(!prova("POST", AQUI, Some("https://espigol.example")).await);
+    assert!(!prova("GET", "altra.example", None).await);
+    assert!(!prova("GET", "espigol.example:81", None).await);
+}
+
+#[tokio::test]
 async fn l_assaig_es_desa_amb_un_sol_boto() {
     let (web, magatzem) = web(Rol::Administrador);
     let (_, html) = mira(&web, "/").await;
@@ -598,6 +651,7 @@ async fn l_assaig_es_desa_amb_un_sol_boto() {
         clau: "clau".into(),
         codi_empremta: empremta_de("ABCDEF"),
         assajada: None,
+        sortida: None,
     });
     let (codi, html) = envia_a(&web, "copia.provada", D_AQUI, "codi=ABCDEG").await;
     assert_eq!(codi, StatusCode::UNPROCESSABLE_ENTITY);

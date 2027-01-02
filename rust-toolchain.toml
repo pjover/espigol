@@ -1,0 +1,5 @@
+# La mateixa versió a tots els ordinadors i a GitHub: amb una altra, els avisos
+# de clippy podrien canviar i aturar una publicació.
+[toolchain]
+channel = "1.99.1"
+components = ["clippy", "rustfmt"]

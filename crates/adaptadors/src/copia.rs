@@ -220,6 +220,7 @@ pub fn fes(
             clau: clau.clone(),
             codi_empremta: empremta_de(&index.codi),
             assajada: None,
+            sortida: None,
         })?;
         copies = t.copies()?;
         Ok(())
@@ -248,6 +249,30 @@ pub fn fes(
         anys,
         esborrades,
         avisos,
+    })
+}
+
+/// Apunta que una còpia ja és fora de la màquina. Ho diu qui se l'ha enduta.
+pub fn surt(dades: &Path, nom: &str, rellotge: &dyn Rellotge) -> Result<(), Error> {
+    let quan = quan_de(nom).ok_or_else(|| {
+        Error::DadesIncorrectes(
+            "això no és el nom d'una còpia, com espigol-ANY-MES-DIA-HORA.age".into(),
+        )
+    })?;
+    MagatzemSqlite::obre_existent(dades)?.transaccio(true, &mut |t| {
+        let copies = t.copies()?;
+        let Some(copia) = copies.into_iter().find(|c| c.quan == quan) else {
+            return Err(Error::NoTrobat(format!(
+                "aquestes dades no saben res de la còpia {nom}"
+            )));
+        };
+        if copia.sortida.is_none() {
+            t.desa_copia(&Copia {
+                sortida: Some(rellotge.ara()),
+                ..copia
+            })?;
+        }
+        Ok(())
     })
 }
 

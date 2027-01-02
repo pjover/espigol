@@ -1,0 +1,37 @@
+# Passa totes les proves a cada pull request.
+name: Prova
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  prova:
+    name: make prova
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make prova
+
+  # Igual que a publica.yml, per no descobrir el dia de publicar que no es pot fer.
+  compila:
+    name: Fa el programa
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OBJECTIU: x86_64-unknown-linux-musl
+      ESPIGOL_VERSIO: prova
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends musl-tools
+          rustup target add "$OBJECTIU"
+      - run: cargo build --release --locked --package espigol --target "$OBJECTIU"
+      - run: test "$("target/$OBJECTIU/release/espigol" --version)" = "espigol $ESPIGOL_VERSIO"
