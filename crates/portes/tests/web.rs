@@ -460,7 +460,8 @@ async fn fins_que_no_confirma_les_dades_no_veu_res_mes() {
     let (_, html) = mira(&web, "/operacio/dades.canvia?nif=00000000T&nom=Fals").await;
     assert!(html.contains("value=\"12345678Z\"") && html.contains("+34600111222"));
     assert!(!html.contains("00000000T") && !html.contains("Fals"));
-    assert!(html.contains("Surt") && !html.contains("Enrere"));
+    let surt = "action=\"/surt\"><button>Cancel·lar</button>";
+    assert!(html.contains(surt) && !html.contains("Enrere"));
 
     let (codi, _) = envia_a(&web, "dades.canvia", D_AQUI, "nom=&nif=").await;
     assert_eq!(codi, StatusCode::UNPROCESSABLE_ENTITY, "sense la versió");
@@ -475,6 +476,9 @@ async fn fins_que_no_confirma_les_dades_no_veu_res_mes() {
     let (codi, html) = mira(&web, "/").await;
     assert_eq!(codi, StatusCode::OK);
     assert!(html.contains("Has entrat com a biel"));
+    // Quan ja les ha confirmades, cancel·lar no el treu de la web.
+    let (_, html) = mira(&web, "/operacio/dades.canvia").await;
+    assert!(html.contains("href=\"/\">Cancel·lar</a>") && !html.contains("/surt"));
 }
 
 #[tokio::test]
@@ -516,4 +520,28 @@ async fn l_administrador_veu_a_l_inici_qui_s_ha_canviat_el_nif() {
     let (_, html) = mira(&aina, "/").await;
     assert!(html.contains("biel</a> es va canviar el NIF") && !html.contains("12345678Z"));
     assert!(!mira(&biel, "/").await.1.contains("es va canviar el NIF"));
+}
+
+#[tokio::test]
+async fn qui_diu_que_no_es_aquell_soci_gasta_l_enllac_i_no_hi_entra() {
+    let (e, enllac) = amb_enllac();
+    let web = rutes(e.cataleg.clone(), e.acces.clone());
+    let (_, html) = mira(&web, &enllac).await;
+    let no = format!("{enllac}/no");
+    assert!(html.contains("No som biel") && html.contains(&format!("action=\"{no}\"")));
+
+    let r = resposta(&web, "POST", &no, Some("http://dolent.example")).await;
+    assert_eq!(r.status(), StatusCode::FORBIDDEN);
+    assert_eq!(
+        resposta(&web, "GET", &enllac, None).await.status(),
+        StatusCode::OK
+    );
+
+    let r = resposta(&web, "POST", &no, D_AQUI).await;
+    assert_eq!(r.status(), StatusCode::OK);
+    assert!(r.headers().get("set-cookie").is_none());
+    for adreca in [&enllac, &no] {
+        let r = resposta(&web, "POST", adreca, D_AQUI).await;
+        assert_eq!(r.status(), StatusCode::GONE);
+    }
 }

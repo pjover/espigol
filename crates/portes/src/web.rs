@@ -98,6 +98,7 @@ pub fn rutes(cataleg: Arc<Cataleg>, acces: Arc<Acces>) -> Router {
         // A partir d'aquí, sense haver entrat.
         .route(SURT, post(surt))
         .route("/entra/{secret}", get(mira_enllac).post(entra))
+        .route("/entra/{secret}/no", post(no_soc_jo))
         .merge(crate::estatics::rutes())
         .layer(middleware::from_fn(nomes_des_d_aqui))
         .with_state(porteria)
@@ -187,9 +188,9 @@ fn no_ha_entrat() -> Response {
     pinta(
         StatusCode::UNAUTHORIZED,
         &Entrada {
-            titol: "Has d'entrar",
+            titol: "Aquest aparell no està connectat a Espígol",
             text: "Escriu «entrar» al WhatsApp d'Espígol, i t'enviarà un enllaç.",
-            alies: None,
+            entra: None,
         },
     )
 }
@@ -197,13 +198,14 @@ fn no_ha_entrat() -> Response {
 /// Obrir l'enllaç no el gasta: només ensenya un botó amb l'àlies. Hi ha
 /// programes que obren els enllaços tots sols per mirar-los.
 async fn mira_enllac(State(porteria): State<Porteria>, Path(secret): Path<String>) -> Response {
+    let no = format!("/entra/{secret}/no");
     let resposta = match a_la_porteria(&porteria, move |a| a.obre_enllac(&secret)).await {
         Ok(Some(alies)) => pinta(
             StatusCode::OK,
             &Entrada {
                 titol: "Entra a Espígol",
-                text: "Si aquest no ets tu, no hi entris i avisa la cooperativa.",
-                alies: Some(alies),
+                text: "",
+                entra: Some((alies, no)),
             },
         ),
         Ok(None) => enllac_que_no_val(),
@@ -224,13 +226,31 @@ async fn entra(State(porteria): State<Porteria>, Path(secret): Path<String>) -> 
     sense_dir_d_on_ve(resposta)
 }
 
+/// Qui ha obert l'enllaç diu que no és aquell soci: l'enllaç es gasta, i així
+/// no hi entra ningú.
+async fn no_soc_jo(State(porteria): State<Porteria>, Path(secret): Path<String>) -> Response {
+    let resposta = match a_la_porteria(&porteria, move |a| a.rebutja(&secret)).await {
+        Ok(true) => pinta(
+            StatusCode::OK,
+            &Entrada {
+                titol: "No hi has entrat",
+                text: "Aquest enllaç era d'un altre soci, i ja no serveix. Avisa la cooperativa: hi deu haver un error a les fitxes.",
+                entra: None,
+            },
+        ),
+        Ok(false) => enllac_que_no_val(),
+        Err(e) => pagina_d_error(&e),
+    };
+    sense_dir_d_on_ve(resposta)
+}
+
 fn enllac_que_no_val() -> Response {
     pinta(
         StatusCode::GONE,
         &Entrada {
             titol: "Aquest enllaç ja no val",
             text: "Per tenir-ne un de nou, escriu «entrar» al WhatsApp d'Espígol.",
-            alies: None,
+            entra: None,
         },
     )
 }
@@ -670,8 +690,8 @@ struct Inici<'a> {
 struct Entrada {
     titol: &'static str,
     text: &'static str,
-    /// Si pot entrar, amb quin àlies.
-    alies: Option<String>,
+    /// Si pot entrar: amb quin àlies, i on ha d'enviar que no és ell.
+    entra: Option<(String, String)>,
 }
 
 #[derive(Template)]

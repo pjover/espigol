@@ -364,6 +364,20 @@ impl Acces {
         Ok(sessio)
     }
 
+    /// Gasta un enllaç sense entrar, perquè ha arribat a qui no tocava. Diu si
+    /// encara valia.
+    pub fn rebutja(&self, secret: &str) -> Result<bool, Error> {
+        let mut valia = false;
+        self.magatzem.transaccio_acces(true, &mut |t| {
+            if let Some(soci) = self.soci_de_l_enllac(t, secret)? {
+                t.gasta_enllacos(soci.numero)?;
+                valia = true;
+            }
+            Ok(())
+        })?;
+        Ok(valia)
+    }
+
     /// Qui hi ha darrere una sessió. Mira la fitxa cada vegada: una baixa o un
     /// rol que es lleva valen de seguida.
     pub fn qui_es(&self, sessio: &str) -> Result<Identitat, Error> {

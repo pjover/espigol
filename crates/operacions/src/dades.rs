@@ -49,19 +49,19 @@ pub(crate) struct EntradaCanvia {
     /// La versió de la fitxa que tens davant. Serveix per no trepitjar el que hagi canviat un altre
     #[schemars(title = "Versió")]
     versio: Option<u32>,
-    /// El nom de fonts
+    /// El teu nom, tal com surt al DNI
     #[schemars(title = "Nom", extend("x-es-pot-buidar" = true))]
     nom: Option<String>,
-    /// Els dos llinatges, o el que hi hagi
+    /// Els teus dos llinatges, tal com surten al DNI
     #[schemars(title = "Llinatges", extend("x-es-pot-buidar" = true))]
     llinatges: Option<String>,
-    /// El nom curt amb què et coneixen els altres socis
+    /// El nom curt amb què Espígol es dirigirà a tu
     #[schemars(title = "Àlies", extend("x-es-pot-buidar" = true))]
     alies: Option<String>,
     /// Amb la lletra
     #[schemars(title = "NIF", extend("x-es-pot-buidar" = true, "x-personal" = true))]
     nif: Option<String>,
-    /// On t'arribarà el codi si has de tornar a comprovar el WhatsApp
+    /// El teu correu electrònic per rebre comunicacions d'Espígol
     #[schemars(title = "Correu", extend("x-es-pot-buidar" = true, "x-personal" = true))]
     correu: Option<String>,
 }
@@ -74,7 +74,8 @@ impl Operacio for Canvia {
 
     const NOM: &'static str = "dades.canvia";
     const TITOL: &'static str = "Les meves dades";
-    const DESCRIPCIO: &'static str = "Repassa les teves dades, i corregeix el que no sigui bo.";
+    const DESCRIPCIO: &'static str =
+        "Repassa les teves dades, i corregeix el que no sigui correcte.";
     const PERMIS: Permis = Permis::Tothom;
     const ESCRIU: bool = true;
     const PER_A_AGENTS: bool = false;
