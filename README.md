@@ -21,21 +21,24 @@ Aquesta és la versió 2. Es fa de nou, en Rust. Mentre no doni els mateixos nú
 
 ## Provar-ho
 
-Cal tenir [Rust](https://rustup.rs). Totes les proves:
+Cal tenir [Rust](https://rustup.rs). N'hi ha prou amb dues ordres:
 
 ```bash
-cargo test --workspace
+make prova     # ho compila i ho comprova tot
+make instala   # posa el programa a ~/.cargo/bin/espigol
 ```
 
 Obrir un any inventat i veure'l a la web:
 
 ```bash
 export ESPIGOL_DADES=prova.db ESPIGOL_PERSONA=Aina
-cargo run -- any obre --any 2027 --corrent 1000 --inversio 2000 --confirma
-cargo run -- web
+espigol any obre --any 2027 --corrent 1000 --inversio 2000 --confirma
+espigol web
 ```
 
 Sense `--confirma`, l'ordre només diu com quedaria. La web encara no demana qui ets, i per això només s'obre des del mateix ordinador.
+
+`espigol --version` diu de quin commit surt el programa instal·lat.
 
 ## Llicència
 
