@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use crate::{
     Anotacio, Camp, Context, Error, Informe, Magatzem, Permis, Porta, Qui, Rellotge, Transaccio,
-    Valor, any, dades, registre, soci,
+    Valor, any, copies, dades, registre, soci,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -179,8 +179,8 @@ impl Definicio {
 /// La llista de totes les operacions, i l'única manera d'executar-les.
 pub struct Cataleg {
     definicions: Vec<Definicio>,
-    magatzem: Arc<dyn Magatzem>,
-    rellotge: Arc<dyn Rellotge>,
+    pub(crate) magatzem: Arc<dyn Magatzem>,
+    pub(crate) rellotge: Arc<dyn Rellotge>,
 }
 
 impl Cataleg {
@@ -208,6 +208,8 @@ impl Cataleg {
             Definicio::de::<soci::Baixa>(),
             Definicio::de::<soci::Reactiva>(),
             Definicio::de::<registre::Mostra>(),
+            Definicio::de::<copies::Mostra>(),
+            Definicio::de::<copies::Provada>(),
         ]
     }
 

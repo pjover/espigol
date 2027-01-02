@@ -15,7 +15,7 @@ use crate::{Context, Error, Informe, Permis, Qui, Transaccio, Valor, dades};
 /// 30 dies: quant de temps s'avisa que un soci s'ha canviat el NIF.
 const DURA_AVIS_NIF: i64 = 30 * 24 * 60 * 60;
 
-const ADMINISTRADOR: Permis = Permis::Nomes(&[Rol::Administrador]);
+pub(crate) const ADMINISTRADOR: Permis = Permis::Nomes(&[Rol::Administrador]);
 /// Qui pot veure les fitxes senceres i el registre.
 pub(crate) const ELS_QUE_MIREN: Permis = Permis::Nomes(&[Rol::Administrador, Rol::Tresorer]);
 
@@ -25,7 +25,7 @@ pub(crate) const NOM: NomCamp = ("nom", "Nom");
 pub(crate) const LLINATGES: NomCamp = ("llinatges", "Llinatges");
 pub(crate) const ALIES: NomCamp = ("alies", "Àlies");
 pub(crate) const NIF: NomCamp = ("nif", "NIF");
-const MOBIL: NomCamp = ("mobil", "Mòbil");
+pub(crate) const MOBIL: NomCamp = ("mobil", "Mòbil");
 pub(crate) const CORREU: NomCamp = ("correu", "Correu");
 const TIPUS: NomCamp = ("tipus", "Tipus de soci");
 const ALTA: NomCamp = ("alta", "Data d'alta");
@@ -168,7 +168,7 @@ pub(crate) fn comprova_versio(soci: &Soci, vista: Option<u32>) -> Result<(), Err
     Ok(())
 }
 
-fn titols_de_rols(rols: &BTreeSet<Rol>) -> String {
+pub(crate) fn titols_de_rols(rols: &BTreeSet<Rol>) -> String {
     if rols.is_empty() {
         return "cap".to_owned();
     }

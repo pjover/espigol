@@ -9,6 +9,7 @@ publish.workspace = true
 espigol-adaptadors.workspace = true
 espigol-operacions.workspace = true
 espigol-portes.workspace = true
+rpassword.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]

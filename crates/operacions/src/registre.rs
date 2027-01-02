@@ -7,13 +7,15 @@ use serde::{Deserialize, Serialize};
 use crate::acces::{COMPROVA_WHATSAPP, FES_ENLLAC};
 use crate::cataleg::Operacio;
 use crate::soci::{BAIXA, CAMPS_DE_LA_FITXA, ELS_QUE_MIREN, ROLS, WHATSAPP, carrega};
-use crate::{Cataleg, Context, Error, Informe, Linia, Permis, Porta, Seccio, Transaccio, any};
+use crate::{
+    Cataleg, Context, Error, Informe, Linia, Permis, Porta, Seccio, Transaccio, any, copies,
+};
 
 /// Quantes línies surten de cop.
 const DE_COP: usize = 50;
 
 /// 365 dies: quant de temps es poden veure els valors de les dades personals.
-const DUREN_ELS_PERSONALS: i64 = 365 * 24 * 60 * 60;
+pub const DUREN_ELS_PERSONALS: i64 = 365 * 24 * 60 * 60;
 
 /// L'hora que s'ensenya. La de les Illes és la mateixa.
 const ZONA: &str = "Europe/Madrid";
@@ -129,9 +131,13 @@ fn seccio(l: &LiniaVista) -> Seccio {
 fn vista(l: Linia, ara: i64, titols: &[(&str, &str)]) -> Result<LiniaVista, Error> {
     let caducada = l.quan < ara - DUREN_ELS_PERSONALS;
     // Aquestes no diuen mai res més que el que s'ha fet.
-    let nomes_titol = [FES_ENLLAC, COMPROVA_WHATSAPP]
-        .iter()
-        .any(|(nom, _)| *nom == l.operacio);
+    let nomes_titol = [
+        FES_ENLLAC.0,
+        COMPROVA_WHATSAPP.0,
+        copies::REPASSA.0,
+        copies::Provada::NOM,
+    ]
+    .contains(&l.operacio.as_str());
     let text = if nomes_titol || !l.valors.is_empty() {
         None
     } else if l.amb_valors {
@@ -173,7 +179,7 @@ fn vista(l: Linia, ara: i64, titols: &[(&str, &str)]) -> Result<LiniaVista, Erro
 /// El nom i el títol de tot el que pot sortir al registre.
 fn titols_d_operacions() -> Vec<(&'static str, &'static str)> {
     let mut titols: Vec<_> = Cataleg::totes().iter().map(|d| (d.nom, d.titol)).collect();
-    titols.extend([FES_ENLLAC, COMPROVA_WHATSAPP]);
+    titols.extend([FES_ENLLAC, COMPROVA_WHATSAPP, copies::REPASSA]);
     titols
 }
 
@@ -196,7 +202,8 @@ fn nom_de_la_porta(porta: String) -> String {
     }
 }
 
-fn hora_de_les_illes(segons: i64) -> Result<String, Error> {
+/// El dia i l'hora de les Illes d'un moment comptat en segons.
+pub fn hora_de_les_illes(segons: i64) -> Result<String, Error> {
     let hora = Timestamp::from_second(segons).and_then(|t| t.in_tz(ZONA));
     hora.map(|h| h.strftime("%d/%m/%Y %H:%M").to_string())
         .map_err(|e| Error::Intern(format!("no puc saber l'hora: {e}")))

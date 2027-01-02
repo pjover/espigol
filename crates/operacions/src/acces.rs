@@ -42,6 +42,9 @@ const CODI_NO_VAL: &str = "Aquest codi ja no val. Per tenir-ne un de nou, escriu
 const MASSA_CODIS: &str = "Has demanat massa codis. D'aquí a una hora, torna a escriure: entrar";
 const ENLLAC: &str = "Pitja aquí per entrar. Només serveix una vegada, i has d'entrar abans de 15 minuts. No l'enviïs a ningú.";
 
+/// El que es diu a tothom mentre es repassa una còpia recuperada.
+pub const TANCAT: &str = "Espígol està tancat mentre es repassen les dades";
+
 pub struct Acces {
     magatzem: Arc<dyn MagatzemAcces>,
     rellotge: Arc<dyn Rellotge>,
@@ -156,6 +159,17 @@ impl Acces {
         Ok(format!("{:06}", u64::from_le_bytes(bytes) % 1_000_000))
     }
 
+    /// Si no hi pot entrar ningú: les dades surten d'una còpia recuperada, i
+    /// encara s'han de repassar.
+    pub fn tancat(&self) -> Result<bool, Error> {
+        let mut tancat = false;
+        self.magatzem.transaccio_acces(false, &mut |t| {
+            tancat = t.recuperada()?.is_some();
+            Ok(())
+        })?;
+        Ok(tancat)
+    }
+
     /// Contesta un missatge de WhatsApp. El telèfon pot no venir, si qui
     /// escriu el té amagat.
     pub fn rep_missatge(
@@ -165,6 +179,9 @@ impl Acces {
         telefon: Option<&Telefon>,
         text: &str,
     ) -> Result<Vec<String>, Error> {
+        if self.tancat()? {
+            return Ok(vec![format!("{TANCAT}.")]);
+        }
         let text = net(text);
         let es_codi = text.len() == 6 && text.bytes().all(|b| b.is_ascii_digit());
         if text != "entrar" && !es_codi {

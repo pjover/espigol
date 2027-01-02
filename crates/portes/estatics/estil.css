@@ -39,3 +39,4 @@ table.canvis thead th { font-weight: 700; }
 table.canvis td { padding-left: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 table.canvis th, table.canvis td { padding-right: .5rem; }
 table.canvis th { overflow-wrap: anywhere; }
+td.llarg { white-space: normal; }

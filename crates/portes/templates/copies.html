@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titol %}{{ definicio.titol }} · Espígol{% endblock %}
+{% block franja %}<h1>{{ definicio.titol }}</h1>
+{% if let Some(error) = error %}<p role="alert">No pot ser: {{ error }}</p>
+{% else if desat %}<p role="status">Apuntat: aquesta còpia s'obre bé.</p>
+{% else %}<p>{{ definicio.descripcio }}</p>{% endif %}{% endblock %}
+{% block cos %}
+<table>
+{% for f in informe.files %}<tr><th scope="row">{{ f.concepte }}</th><td class="llarg">{{ f.valor }}</td></tr>
+{% endfor %}</table>
+<h2>{{ assajar.titol }}</h2>
+<p>Agafa una còpia de fora de la màquina i obre-la al teu ordinador, amb la clau. Escriu aquí el codi de sis lletres que et surti, i després esborra la carpeta.</p>
+<form method="post" action="/operacio/{{ assajar.nom }}">
+{% for c in assajar.camps %}<label for="{{ c.nom }}">{{ c.titol }}<small>{{ c.descripcio }}</small></label>
+<input id="{{ c.nom }}" name="{{ c.nom }}" autocomplete="off" autocapitalize="characters" required>
+{% endfor %}<button class="principal">Apunta l'assaig</button>
+</form>
+<p><a class="boto" href="/">Enrere</a></p>
+{% endblock %}

@@ -6,7 +6,7 @@ use axum::http::{HeaderValue, Request, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::Response;
 use espigol_operacions::proves::{Entrada, MagatzemEnMemoria, entrada, persona, soci};
-use espigol_operacions::{Cataleg, Mode, Porta, Rol, TipusSoci};
+use espigol_operacions::{Cataleg, Copia, Mode, Porta, Rol, TipusSoci, empremta_de};
 use espigol_portes::web::{PAGINES, rutes};
 use tower::ServiceExt;
 
@@ -568,4 +568,41 @@ async fn el_registre_surt_de_seguida_amb_l_abans_i_l_ara() {
     assert!(html.contains("<option value=\"1\" selected>"));
     let (_, html) = mira(&web, "/operacio/registre.mostra?abans_de=1").await;
     assert!(html.contains("No hi ha cap canvi."));
+}
+
+#[tokio::test]
+async fn mentre_es_repassa_una_copia_la_web_es_tancada_per_a_tothom() {
+    let (web, magatzem) = web(Rol::Administrador);
+    // La web ja estava engegada.
+    assert_eq!(mira(&web, "/").await.0, StatusCode::OK);
+    magatzem.posa_recuperada(1);
+    for adreca in ["/", "/operacio/any.llista", "/entra/qualsevol"] {
+        let (codi, html) = mira(&web, adreca).await;
+        assert_eq!(codi, StatusCode::SERVICE_UNAVAILABLE, "{adreca}");
+        assert!(html.contains("Espígol està tancat"));
+    }
+    envia(&web, D_AQUI, "any=2027&corrent=1&inversio=2&_confirma=si").await;
+    assert!(magatzem.registre().is_empty());
+    assert_eq!(mira(&web, "/estatics/estil.css").await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn l_assaig_es_desa_amb_un_sol_boto() {
+    let (web, magatzem) = web(Rol::Administrador);
+    let (_, html) = mira(&web, "/").await;
+    assert!(html.contains("Encara no s") && !html.contains("/operacio/copia.provada"));
+    magatzem.posa_copia(Copia {
+        quan: 1_800_000_000,
+        socis: 1,
+        anys: 0,
+        clau: "clau".into(),
+        codi_empremta: empremta_de("ABCDEF"),
+        assajada: None,
+    });
+    let (codi, html) = envia_a(&web, "copia.provada", D_AQUI, "codi=ABCDEG").await;
+    assert_eq!(codi, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(html.contains("No pot ser"));
+    let (codi, html) = envia_a(&web, "copia.provada", D_AQUI, "codi=abcdef").await;
+    assert_eq!(codi, StatusCode::OK);
+    assert!(html.contains("Apuntat") && !html.contains("Toca assajar"));
 }

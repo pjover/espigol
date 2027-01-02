@@ -26,6 +26,9 @@ pub trait Registre {
     fn desfes_whatsapp(&mut self, soci: u32) -> Result<(), Error>;
     /// Apunta al registre qui ha fet un canvi.
     fn anota(&mut self, anotacio: &Anotacio) -> Result<(), Error>;
+    /// Si les dades surten d'una còpia recuperada i encara s'han de repassar, de
+    /// quan és la còpia.
+    fn recuperada(&mut self) -> Result<Option<i64>, Error>;
 }
 
 pub trait Transaccio: Registre {
@@ -58,6 +61,12 @@ pub trait Transaccio: Registre {
         abans_de: Option<i64>,
         quantes: usize,
     ) -> Result<Vec<Linia>, Error>;
+    /// Totes les còpies de seguretat que s'han fet.
+    fn copies(&mut self) -> Result<Vec<Copia>, Error>;
+    /// Apunta una còpia nova, o canvia la que es va fer al mateix moment.
+    fn desa_copia(&mut self, copia: &Copia) -> Result<(), Error>;
+    /// Apunta que les dades recuperades ja s'han repassat.
+    fn treu_recuperada(&mut self) -> Result<(), Error>;
 }
 
 /// On `Acces` desa les seves coses. És el mateix lloc que el del catàleg, però
@@ -113,6 +122,20 @@ pub struct Passi {
     pub empremta: String,
     pub soci: u32,
     pub caduca: i64,
+}
+
+/// Una còpia de seguretat que s'ha fet.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Copia {
+    /// Segons des de l'1 de gener de 1970, en hora universal.
+    pub quan: i64,
+    pub socis: usize,
+    pub anys: usize,
+    /// L'empremta de la clau que la tanca.
+    pub clau: String,
+    pub codi_empremta: String,
+    /// Quan s'ha obert de veres amb la clau, si s'ha fet.
+    pub assajada: Option<i64>,
 }
 
 /// Una línia del registre de canvis.
